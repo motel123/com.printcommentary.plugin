@@ -5,6 +5,7 @@
   "version": "1.6.8",
   "description": "הדפסת ספר עם מפרשים בעימוד אנכי או בשני טורים דינמיים, כולל זרם רציף ללא ירידות שורה לבחירה נפרדת למקור, למפרש ולמפרש על המפרש.",
   "author": "קב חומטין",
+  "homepage": "https://github.com/motel123/com.printcommentary.plugin",
   "entrypoint": "index.html",
   "icon": "icon/icon.png",
   "minAppVersion": "0.9.98",
