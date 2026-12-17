@@ -1,0 +1,416 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  /* צבעי אוצריא — נדרסים ב-applyTheme */
+  --color-primary: #6750A4;
+  --color-on-primary: #FFFFFF;
+  --color-secondary: #625B71;
+  --color-on-secondary: #FFFFFF;
+  --color-secondary-container: #E8DEF8;
+  --color-on-secondary-container: #1D192B;
+  --color-surface: #FFFBFE;
+  --color-on-surface: #1C1B1F;
+  --color-on-surface-variant: #49454F;
+  --color-surface-container-high: #ECE6F0;
+  --color-surface-container-highest: #E6E0E9;
+  --color-error: #B3261E;
+  --color-on-error: #FFFFFF;
+  --color-outline: #79747E;
+  --color-primary-subtle: rgba(103, 80, 164, 0.12);
+  --color-secondary-subtle: rgba(98, 91, 113, 0.12);
+
+  --font-ui: 'Rubik', system-ui, sans-serif;
+  --font-main: 'FrankRuhlCLM', 'David', serif;
+  --font-size-base: 15px;
+  --line-height: 1.5;
+  --radius: 8px;
+
+  /* נייר: תמיד לבן ושחור, גם במצב כהה */
+  --paper: #FFFFFF;
+  --ink: #000000;
+  --ink-soft: #444444;
+
+  /* גופני ההדפסה — נקבעים מהגדרות המשתמש */
+  --print-src-font: 'FrankRuhlCLM', 'David', serif;
+  --print-com-font: 'NotoRashiHebrew', 'FrankRuhlCLM', 'David', serif;
+
+  /* מידות הדף — נקבעות ב-JS */
+  --pw: 210mm;
+  --ph: 296.4mm;
+  --mt: 14mm;
+  --mb: 16mm;
+  --mside: 14mm;
+  --src-size: 13pt;
+  --com-size: 10pt;
+}
+
+html, body { height: 100%; }
+
+body {
+  font-family: var(--font-ui);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height);
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+  direction: rtl;
+  overflow: hidden;
+  user-select: none;
+}
+input, textarea, .page { user-select: text; }
+
+button { font-family: inherit; }
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+/* ───────── שלד ───────── */
+.app-shell { display: flex; flex-direction: column; height: 100%; }
+
+.topbar {
+  display: flex; align-items: center; gap: 10px;
+  height: 56px; padding: 0 16px;
+  background: var(--color-surface-container-high);
+  flex-shrink: 0;
+}
+.topbar h1 { font-size: 16px; font-weight: 600; color: var(--color-on-surface); white-space: nowrap; }
+.topbar .subtitle {
+  font-size: 12px; font-weight: 400; color: var(--color-on-surface-variant);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+}
+.topbar .topbar-actions { margin-inline-start: auto; display: flex; gap: 8px; flex-shrink: 0; }
+@media (max-width: 600px) { .topbar { height: 44px; } .topbar .subtitle { display: none; } }
+
+.workspace { flex: 1; min-height: 0; display: flex; }
+
+.controls {
+  width: 380px; flex-shrink: 0; overflow-y: auto;
+  padding: 14px; display: flex; flex-direction: column; gap: 12px;
+  border-inline-end: 1px solid var(--color-outline);
+}
+
+.preview { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--color-surface-container-high); }
+
+@media (max-width: 900px) {
+  body { overflow: auto; }
+  .app-shell { height: auto; min-height: 100%; }
+  .workspace { flex-direction: column; }
+  .controls { width: auto; border-inline-end: none; border-bottom: 1px solid var(--color-outline); overflow: visible; }
+  .preview { min-height: 70vh; }
+}
+
+/* ───────── כרטיסים ───────── */
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-outline);
+  border-radius: var(--radius);
+  padding: 14px 16px 16px;
+}
+.card-title {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 1em; font-weight: 700; color: var(--color-on-surface);
+  margin-bottom: 12px;
+}
+.step {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.65em; height: 1.65em; border-radius: 50%;
+  background: var(--color-primary); color: var(--color-on-primary);
+  font-size: 0.82em; font-weight: 700; flex-shrink: 0;
+}
+.card.is-disabled { opacity: 0.5; pointer-events: none; }
+.hint { font-size: 0.86em; color: var(--color-on-surface-variant); margin-top: 8px; }
+.field-label { display: block; font-size: 0.84em; font-weight: 600; color: var(--color-on-surface-variant); margin: 10px 0 4px; }
+.field-label:first-of-type { margin-top: 0; }
+
+/* ───────── קלט וכפתורים ───────── */
+.input, .select {
+  width: 100%; padding: 8px 10px;
+  border: 1.5px solid var(--color-outline); border-radius: var(--radius);
+  font-family: var(--font-ui); font-size: 0.95em;
+  color: var(--color-on-surface); background: var(--color-surface);
+  direction: rtl; outline: none; transition: border-color 0.15s;
+}
+.input:focus, .select:focus { border-color: var(--color-primary); }
+.select { appearance: auto; }
+input[type="number"].input { text-align: center; }
+
+.btn-primary, .btn-secondary {
+  border-radius: var(--radius); padding: 8px 18px;
+  font-family: var(--font-ui); font-size: 0.95em; font-weight: 600;
+  cursor: pointer; transition: opacity 0.15s;
+}
+.btn-primary { background: var(--color-primary); color: var(--color-on-primary); border: 1px solid var(--color-primary); }
+.btn-secondary { background: var(--color-secondary-subtle); color: var(--color-on-surface); border: 1px solid var(--color-outline); }
+.btn-primary:hover, .btn-secondary:hover { opacity: 0.88; }
+.btn-primary:disabled, .btn-secondary:disabled { opacity: 0.45; cursor: default; }
+.btn-primary.wide { width: 100%; padding: 11px 18px; font-size: 1em; }
+
+.link-btn {
+  background: none; border: none; padding: 4px 0; cursor: pointer;
+  color: var(--color-primary); font-size: 0.88em; font-weight: 600;
+}
+.link-btn:hover { text-decoration: underline; }
+
+/* ───────── בחירת ספר ───────── */
+.results {
+  list-style: none; margin-top: 6px;
+  border: 1px solid var(--color-outline); border-radius: var(--radius);
+  max-height: 220px; overflow-y: auto; background: var(--color-surface);
+}
+.results li {
+  padding: 8px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 1px;
+  border-bottom: 1px solid var(--color-secondary-subtle);
+}
+.results li:last-child { border-bottom: none; }
+.results li:hover, .results li:focus-visible { background: var(--color-primary-subtle); }
+.results .r-title { font-weight: 600; }
+.results .r-meta { font-size: 0.8em; color: var(--color-on-surface-variant); }
+.results .r-empty { cursor: default; color: var(--color-on-surface-variant); }
+.results .r-empty:hover { background: none; }
+
+.chosen {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 12px; border-radius: var(--radius);
+  background: var(--color-primary-subtle);
+}
+.chosen-name { font-weight: 700; font-size: 1.05em; flex: 1; min-width: 0; }
+.chosen-meta { font-size: 0.82em; color: var(--color-on-surface-variant); width: 100%; order: 3; }
+
+/* ───────── רמות כותרת ───────── */
+.seg { display: flex; border: 1.5px solid var(--color-outline); border-radius: var(--radius); overflow: hidden; }
+.seg button {
+  flex: 1; padding: 7px 6px; border: none; background: var(--color-surface);
+  color: var(--color-on-surface); font-size: 0.88em; font-weight: 600; cursor: pointer;
+  border-inline-start: 1px solid var(--color-outline);
+}
+.seg button:first-child { border-inline-start: none; }
+.seg button[aria-pressed="true"] { background: var(--color-primary); color: var(--color-on-primary); }
+.seg button:not([aria-pressed="true"]):hover { background: var(--color-primary-subtle); }
+.seg .n { font-weight: 400; opacity: 0.75; margin-inline-start: 4px; font-size: 0.9em; }
+
+.range-sum {
+  margin-top: 10px; padding: 8px 10px; border-radius: var(--radius);
+  background: var(--color-secondary-subtle); font-size: 0.88em;
+}
+.range-sum.warn { background: var(--color-primary-subtle); color: var(--color-error); }
+
+/* ───────── מפרשים ───────── */
+.com-list {
+  margin-top: 8px; max-height: 250px; overflow-y: auto;
+  border: 1px solid var(--color-outline); border-radius: var(--radius);
+}
+.com-group {
+  position: sticky; top: 0; padding: 5px 12px;
+  background: var(--color-surface-container-high);
+  font-size: 0.8em; font-weight: 700; color: var(--color-on-surface-variant);
+}
+.com-row {
+  display: flex; align-items: center; gap: 9px; padding: 7px 12px; cursor: pointer;
+  border-bottom: 1px solid var(--color-secondary-subtle);
+}
+.com-row:hover { background: var(--color-primary-subtle); }
+.com-row input { accent-color: var(--color-primary); width: 1.05em; height: 1.05em; flex-shrink: 0; }
+.com-row .nm { flex: 1; min-width: 0; }
+.com-row .cnt { font-size: 0.78em; color: var(--color-on-surface-variant); }
+.com-row.sel { background: var(--color-primary-subtle); font-weight: 600; }
+.com-empty { padding: 12px; color: var(--color-on-surface-variant); font-size: 0.9em; }
+
+/* ───────── אפשרויות עימוד ───────── */
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.opts .full { grid-column: 1 / -1; }
+.opts .field-label { margin: 0 0 4px; }
+.check { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.92em; }
+.check input { accent-color: var(--color-primary); width: 1.05em; height: 1.05em; }
+
+#notice {
+  padding: 10px 12px; border-radius: var(--radius);
+  border: 1px solid var(--color-error); color: var(--color-error);
+  font-size: 0.9em; white-space: pre-wrap;
+}
+
+/* ───────── תצוגה מקדימה ───────── */
+.preview-bar {
+  display: flex; align-items: center; gap: 12px; flex-shrink: 0;
+  padding: 8px 16px; background: var(--color-surface);
+  border-bottom: 1px solid var(--color-outline); font-size: 0.9em;
+}
+.preview-bar .spacer { flex: 1; }
+.zoom { display: flex; align-items: center; gap: 4px; }
+.zoom button {
+  min-width: 30px; height: 30px; padding: 0 8px;
+  background: var(--color-surface); border: 1px solid var(--color-outline);
+  border-radius: var(--radius); color: var(--color-on-surface); cursor: pointer; font-weight: 700;
+}
+.zoom button:hover { background: var(--color-primary-subtle); }
+.zoom .z-val { min-width: 3.2em; text-align: center; font-variant-numeric: tabular-nums; }
+
+.stage { flex: 1; min-height: 0; overflow: auto; padding: 24px; user-select: none; }
+
+.empty {
+  max-width: 440px; margin: 6vh auto 0; text-align: center;
+  color: var(--color-on-surface-variant);
+}
+.empty svg { width: 168px; height: auto; margin-bottom: 18px; color: var(--color-on-surface); }
+.empty h2 { font-size: 1.25em; color: var(--color-on-surface); margin-bottom: 8px; }
+.empty p { line-height: 1.7; }
+
+.progress { max-width: 420px; margin: 12vh auto 0; text-align: center; }
+.progress .p-label { margin-bottom: 12px; font-weight: 600; color: var(--color-on-surface); }
+.progress .bar { height: 6px; border-radius: 3px; background: var(--color-outline); overflow: hidden; }
+.progress .bar i { display: block; height: 100%; width: 0; background: var(--color-primary); transition: width 0.15s; }
+.progress .p-sub { margin-top: 10px; font-size: 0.86em; color: var(--color-on-surface-variant); }
+.progress button { margin-top: 16px; }
+
+.pages { display: flex; flex-direction: column; align-items: center; gap: 18px; zoom: 1; }
+
+/* ───────── דף מודפס ───────── */
+.page {
+  position: relative; flex: none;
+  width: var(--pw); height: var(--ph);
+  background: var(--paper); color: var(--ink);
+  overflow: hidden;
+  box-shadow: 0 2px 14px color-mix(in srgb, var(--color-on-surface) 26%, transparent);
+}
+.sheet {
+  position: absolute; top: var(--mt); right: var(--mside); left: var(--mside);
+  height: calc(var(--ph) - var(--mt) - var(--mb) - 2mm);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.src {
+  flex: none; margin-bottom: 2.5mm;
+  font-family: var(--print-src-font); font-size: var(--src-size);
+  line-height: 1.4; text-align: justify; text-align-last: auto;
+}
+.com {
+  flex: none; margin-top: auto; padding-top: 1.8mm;
+  border-top: 0.35mm solid var(--ink);
+  font-family: var(--print-com-font); font-size: var(--com-size);
+  line-height: 1.35; text-align: justify; text-align-last: start;
+}
+.com2 {
+  flex: none; margin-top: auto; padding-top: 1.6mm;
+  border-top: 0.25mm solid var(--ink);
+  font-family: var(--print-com-font); font-size: calc(var(--com-size) * 0.94);
+  line-height: 1.33; text-align: justify; text-align-last: start;
+}
+.src:empty, .com:empty, .com2:empty { display: none; }
+/* הסתרת קווי ההפרדה לפי בחירת המשתמש */
+.page.no-rules .com,
+.page.no-rules .com2 { border-top: 0; padding-top: 0; }
+.page.no-rules .cc::before, .page.no-rules .cc-single::before { display: none; }
+/* חיבור רציף וסימטרי בין שני הטורים להמשך ברוחב מלא.
+   שתי המחלקות מטופלות באותה צורה, בלי תלות בסדר העמודות ב-RTL. */
+.cc.has-tail.tail-from-0 > .cc0 > .ci:last-child,
+.cc.has-tail.tail-from-1 > .cc1 > .ci:last-child { margin-bottom: 0; }
+.cc.has-tail.tail-from-0 > .cc0,
+.cc.has-tail.tail-from-1 > .cc1 { text-align-last: justify; }
+.ctail { margin-top: 0; }
+.sl, .ci { margin: 0 0 0.28em; }
+.src.continuous .sl:not(.h), .com.continuous .ci, .com2.continuous .ci, .ci.continuous {
+  display: inline; margin: 0 0.35em 0 0; break-inside: avoid;
+}
+.cc-single {
+  column-count: 2; column-gap: 5mm; column-fill: balance;
+  position: relative; direction: rtl;
+}
+.cc-single::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 50%;
+  border-left: 0.2mm solid var(--ink-soft); pointer-events: none;
+}
+.cc-single > .chd { column-span: all; }
+.cc-single > .ci { break-inside: avoid-column; }
+.sl.h { display: block; width: 100%; font-weight: 700; text-align: center; text-align-last: center; margin-top: 0.5em; }
+.page-title {
+  flex: none; width: 100%; box-sizing: border-box; margin: 0 0 2.5mm;
+  font-family: var(--print-src-font); font-size: calc(var(--src-size) * 1.12);
+  font-weight: 700; line-height: 1.25; text-align: center; text-align-last: center;
+}
+.sl.h1 { font-size: 1.25em; }
+.sl.h2 { font-size: 1.12em; }
+.ci .cn { font-weight: 700; }
+.pno {
+  position: absolute; left: 0; right: 0; bottom: calc(var(--mb) / 2 - 2mm);
+  text-align: center; font-family: var(--font-ui); font-size: 9pt; color: var(--ink-soft);
+}
+
+/* אזור המדידה של העימוד — מחוץ למסך אך בתוך הפריסה */
+#measure { position: fixed; left: -30000px; top: 0; visibility: hidden; pointer-events: none; }
+#measure .page { box-shadow: none; }
+
+[hidden] { display: none !important; }
+
+/* ───────── הדפסה ───────── */
+@media print {
+  html, body { height: auto; overflow: visible; background: none; }
+  .topbar, .controls, .preview-bar, .empty, .progress, #measure { display: none !important; }
+  .app-shell, .workspace, .preview, .stage { display: block; height: auto; min-height: 0; overflow: visible; padding: 0; margin: 0; background: none; }
+  .pages { display: block; zoom: 1 !important; }
+  .page { margin: 0; box-shadow: none; break-after: page; page-break-after: always; }
+  .page:last-child { break-after: auto; page-break-after: auto; }
+}
+
+/* ───────── סדר הצגה, מפרש על מפרש ───────── */
+.order-list {
+  margin-top: 10px; padding: 8px 10px; border-radius: var(--radius);
+  background: var(--color-primary-subtle);
+}
+.order-title { font-size: 0.8em; font-weight: 700; color: var(--color-on-surface-variant); margin-bottom: 6px; }
+.order-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.order-n {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 1.5em; height: 1.5em; border-radius: 50%;
+  background: var(--color-primary); color: var(--color-on-primary); font-size: 0.78em; font-weight: 700;
+}
+.order-name { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini-btn {
+  min-width: 28px; height: 28px; padding: 0 6px; flex-shrink: 0;
+  background: var(--color-surface); color: var(--color-on-surface);
+  border: 1px solid var(--color-outline); border-radius: var(--radius);
+  font-size: 0.8em; cursor: pointer;
+}
+.mini-btn:hover:not(:disabled) { background: var(--color-primary-subtle); }
+.mini-btn:disabled { opacity: 0.35; cursor: default; }
+#btn-sub { display: block; margin-top: 10px; }
+#sub-box { margin-top: 6px; }
+.stale { font-size: 0.86em; font-weight: 600; color: var(--color-error); }
+.opts .hint { margin-top: 6px; }
+
+/* ───────── עיצוב טקסט שנשמר מהמקור ───────── */
+.fs-xxl { font-size: 1.8em; }
+.fs-xl { font-size: 1.4em; }
+.fs-l { font-size: 1.15em; }
+.fs-s { font-size: 0.85em; }
+.fs-xs { font-size: 0.7em; }
+.hd1 { font-size: 1.3em; }
+.hd2 { font-size: 1.18em; }
+.hd3 { font-size: 1.08em; }
+.mk { display: inline-block; margin-inline-start: 0.16em; font-size: 0.72em; font-weight: 700; vertical-align: super; line-height: 0; }
+.am { text-decoration: underline dotted; text-decoration-thickness: 0.08em; text-underline-offset: 0.18em; }
+.page { direction: rtl; }
+.ci.sub {
+  font-size: 0.93em; margin-inline-start: 2.5mm; padding-inline-start: 1.5mm;
+  border-inline-start: 0.25mm solid var(--ink-soft);
+}
+
+/* ───────── גיליונות חוברת (מוצגים רק בהדפסה) ───────── */
+.sheets { display: none; }
+.face {
+  display: flex; flex-direction: row; direction: ltr; justify-content: center;
+  width: var(--fw); height: var(--ph); background: var(--paper); overflow: hidden;
+}
+
+@media print {
+  .sheets { display: block; }
+  body.imposed .pages { display: none !important; }
+  .face { margin: 0; break-after: page; page-break-after: always; }
+  .face:last-child { break-after: auto; page-break-after: auto; }
+  .face .page { break-after: auto; page-break-after: auto; box-shadow: none; }
+}
+
+/* ───────── שני מפרשים בטורים ───────── */
+.cc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 5mm; align-items: start; position: relative; }
+.cc::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; border-left: 0.2mm solid var(--ink-soft); }
+.cc0, .cc1 { min-width: 0; }
+.chd { display: block; width: 100%; box-sizing: border-box; font-weight: 700; text-align: center; text-align-last: center; margin: 0 0 0.3em; }
+.ctail { margin-top: 0; }
+
+/* כתב לכל מפרש: דפוס (כמו המקור) או כתב רש"י */
+.f-print { font-family: var(--print-src-font); }
+.f-rashi { font-family: 'NotoRashiHebrew', 'FrankRuhlCLM', 'David', serif; }
