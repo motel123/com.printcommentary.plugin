@@ -1,26 +1,14 @@
 /*
  * views.js — מצבי תצוגה וניווט
- * גלילה / דף בודד / ספר, מעבר בין דפים וגיליונות, הספרייה של תצוגת הספר (bookNext/bookPrev), ועדכון סרגל הניווט.
+ * גלילה / דף בודד / ספר, ניווט בין דפים, הספרייה של תצוגת הספר (bookNext/bookPrev), ועדכון סרגל הניווט.
  */
 'use strict';
 
 /* ───────── תצוגה מקדימה: גלילה / דף בודד / ספר, ניווט והסתרת ההגדרות ───────── */
-// בחוברת, גלילה ודף בודד מציגים את הגיליונות כפי שיודפסו (דף לרוחב, העמוד הראשון משמאל);
-// תצוגת ספר מציגה את הדפים כסדר הקריאה.
-function isSheetView() { return !!(S.built && S.built.booklet && S.view !== 'book'); }
-function boxEl() { return $(isSheetView() ? '#sheets' : '#pages'); }
+// התצוגה המקדימה מציגה תמיד דפים בסדר קריאה רגיל. סידור חוברת נשמר להדפסה בלבד.
+function boxEl() { return $('#pages'); }
 function unitEls() { return [].slice.call(boxEl().children); }
-function unitCount() { return S.built ? (isSheetView() ? S.built.faces.length : S.built.pages) : 0; }
-
-function pageToFace(p) {
-  var pn = p + 1, faces = S.built.faces;
-  for (var i = 0; i < faces.length; i++) if (faces[i].left === pn || faces[i].right === pn) return i;
-  return 0;
-}
-function faceToPage(fi) {
-  var f = S.built.faces[fi] || S.built.faces[0];
-  return Math.max(0, Math.min(S.built.pages - 1, Math.min(f.left, f.right) - 1));
-}
+function unitCount() { return S.built ? S.built.pages : 0; }
 
 // ספר עברי: העמוד הראשון לבדו בצד שמאל; אחריו זוגות (2 מימין, 3 משמאל), (4 מימין, 5 משמאל)…
 function bookNorm(i) { return i <= 0 ? 0 : (i % 2 ? i : i - 1); }
@@ -34,26 +22,25 @@ function bookPrev(cur) { cur = bookNorm(cur); return cur === 0 ? null : (cur ===
 
 function saveView() {
   if (typeof Otzaria === 'undefined') return;
-  Otzaria.call('storage.set', { key: 'view', value: { view: S.view, panelHidden: S.panelHidden } }).catch(function () {});
+  Otzaria.call('storage.set', { key: 'view', value: { view: S.view, panelHidden: S.panelHidden, previewBarHidden: S.previewBarHidden } }).catch(function () {});
 }
 
 function syncViewLabels() {
-  var bk = !!(S.built && S.built.booklet);
   var t = {
-    scroll: bk ? ['גלילה', 'כל הגיליונות ברצף, כפי שיודפסו (דף לרוחב)'] : ['גלילה', 'כל הדפים ברצף, בגלילה'],
-    single: bk ? ['גיליון', 'גיליון אחד בכל פעם, כפי שיודפס'] : ['דף בודד', 'דף אחד בכל פעם'],
+    scroll: ['גלילה', 'כל הדפים בסדר קריאה, בגלילה'],
+    single: ['דף בודד', 'דף אחד בכל פעם, בסדר קריאה'],
     book: ['ספר', 'ספר פתוח עם דפדוף: גלילה, מקשי החצים או לחיצה בקצה הדף מדפדפים']
   };
   [].forEach.call(document.querySelectorAll('#view-modes button'), function (b) {
     var k = b.getAttribute('data-view');
-    b.textContent = t[k][0]; b.title = t[k][1];
+    var lb = b.querySelector('.lbl'); if (lb) lb.textContent = t[k][0]; b.title = t[k][1];
     b.classList.toggle('on', k === S.view);
   });
 }
 
 function showView() {
-  var sheet = isSheetView(), n = unitCount(), els = unitEls();
-  document.body.classList.toggle('sv-sheets', sheet);
+  var n = unitCount(), els = unitEls();
+  document.body.classList.remove('sv-sheets');
   if (n) S.cur = Math.max(0, Math.min(n - 1, S.cur));
   if (S.view === 'book') S.cur = bookNorm(S.cur);
   $('#pages').className = 'pages';
@@ -84,7 +71,6 @@ function updateNav() {
     prevOff = bookPrev(S.cur) == null;
     nextOff = bookNext(S.cur, n) == null;
   } else {
-    if (isSheetView() && n) note = 'גיליון ' + (Math.floor(S.cur / 2) + 1) + ' · צד ' + (S.cur % 2 ? 'אחורי' : 'קדמי');
     prevOff = !n || S.cur <= 0;
     nextOff = !n || S.cur >= n - 1;
   }
@@ -121,12 +107,9 @@ function stepPage(d) {
 
 function setView(v) {
   if (['scroll', 'single', 'book'].indexOf(v) < 0 || S.flipping) return;
-  var was = isSheetView(), old = S.cur;
   S.view = v;
   S.zoomMode = v === 'scroll' ? 'fit' : 'page';
   if (S.built) {
-    var now = isSheetView();
-    if (was !== now) S.cur = now ? pageToFace(old) : faceToPage(old);
     showView();
     applyZoom();
     if (v === 'scroll') goTo(S.cur); else $('#stage').scrollTop = 0;

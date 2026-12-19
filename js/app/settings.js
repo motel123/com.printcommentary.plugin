@@ -15,13 +15,16 @@ async function loadSettings() {
       if (isFinite(s.comPt)) S.comPt = s.comPt;
       if (['none', 'auto', 'always'].indexOf(s.namesMode) >= 0) S.namesMode = s.namesMode;
       if (['single', 'booklet'].indexOf(s.layout) >= 0) S.layout = s.layout;
-      if (['auto', 'underline', 'none'].indexOf(s.marksMode) >= 0) S.marksMode = s.marksMode;
-      if (['commentator', 'position'].indexOf(s.orderMode) >= 0) S.orderMode = s.orderMode;
-      if (['stream', 'inline'].indexOf(s.subLayout) >= 0) S.subLayout = s.subLayout;
-      if (s.colsMode === 'none' || s.colsMode === 'fill') S.colsMode = s.colsMode;
-      else if (s.colsMode === 'cols') S.colsMode = 'fill';
-      if (typeof s.showRules === 'boolean') S.showRules = s.showRules;
-      if (s.continuous) {
+      S.marksMode = s.marksMode === 'none' ? 'none' : 'auto';
+      if (s.layoutDefaultsVersion === 1) {
+        if (['stream', 'inline'].indexOf(s.subLayout) >= 0) S.subLayout = s.subLayout;
+        if (s.colsMode === 'none' || s.colsMode === 'fill' || s.colsMode === 'stream') S.colsMode = s.colsMode;
+        else if (s.colsMode === 'cols') S.colsMode = 'fill';
+      } else {
+        S.subLayout = 'stream';
+        S.colsMode = 'fill';
+      }
+      if (s.continuousDefaultsVersion === 2 && s.continuous) {
         S.continuous.src = !!s.continuous.src;
         S.continuous.com = !!s.continuous.com;
         S.continuous.sub = !!s.continuous.sub;
@@ -34,11 +37,9 @@ async function loadSettings() {
   $('#in-com').value = S.comPt;
   $('#sel-names').value = S.namesMode;
   $('#sel-layout').value = S.layout;
-  $('#sel-marks').value = S.marksMode;
-  $('#sel-group').value = S.orderMode;
+  $('#chk-marks').checked = S.marksMode !== 'none';
   $('#sel-sublayout').value = S.subLayout;
   $('#sel-cols').value = S.colsMode;
-  $('#chk-rules').checked = S.showRules;
   $('#chk-src-cont').checked = S.continuous.src;
   $('#chk-com-cont').checked = S.continuous.com;
   $('#chk-sub-cont').checked = S.continuous.sub;
@@ -51,8 +52,10 @@ async function loadSettings() {
     if (v && v.view === 'spread') v.view = 'book';
     if (v && ['scroll', 'single', 'book'].indexOf(v.view) >= 0) S.view = v.view;
     if (v && typeof v.panelHidden === 'boolean') S.panelHidden = v.panelHidden;
+    if (v && typeof v.previewBarHidden === 'boolean') S.previewBarHidden = v.previewBarHidden;
   } catch (e) { /* ברירות מחדל */ }
   S.zoomMode = S.view === 'scroll' ? 'fit' : 'page';
   showView();
   setPanel(S.panelHidden, true);
+  setPreviewBar(S.previewBarHidden, true);
 }

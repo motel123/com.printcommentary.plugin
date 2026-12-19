@@ -5,10 +5,10 @@
 'use strict';
 
 /* ───────────────── מפרשים ───────────────── */
-async function loadCommentatorList(bookId) {
+async function loadCommentatorList(book) {
   var flat = null, grouped = null;
-  try { flat = await rpc('library.getCommentators', { bookId: bookId }); } catch (e) { /* ללא מפרשים */ }
-  try { grouped = await rpc('library.getCommentators', { bookId: bookId, grouped: true }); } catch (e) { /* ללא קיבוץ */ }
+  try { flat = await rpc('library.getCommentators', bookRef(book)); } catch (e) { /* ללא מפרשים */ }
+  try { grouped = await rpc('library.getCommentators', bookRef(book, { grouped: true })); } catch (e) { /* ללא קיבוץ */ }
   var counts = {}, groups = [], all = [];
   ((flat && flat.commentators) || []).forEach(function (c) { counts[c.title] = c.linkCount; });
   if (grouped && grouped.groups && grouped.groups.length) {
@@ -26,10 +26,28 @@ async function loadCommentatorList(bookId) {
 }
 
 async function loadCommentators(book) {
-  var r = await loadCommentatorList(book.bookId);
+  var r = await loadCommentatorList(book);
   if (S.book !== book) return;
   S.groups = r.groups; S.counts = r.counts; S.commentators = r.all;
   renderCommentators(); renderOrderList(); renderSubBox(); updateComHint();
+}
+
+function normName(n) {
+  return String(n || '').replace(/[\s"'״׳”“’‘`´]/g, '').toLowerCase();
+}
+
+/** המפרשים הפעילים בטאב הקריאה — רק אם נבחרו 1–2 (יותר מזה: לא בוחרים בשבילכם). מחזיר שמות כפי שמופיעים ברשימת התוסף. */
+async function readerCommentators() {
+  try {
+    var st = await rpc('reader.getActiveCommentators');
+    var act = (st && st.active) || [];
+    if (!act.length || act.length > 2) return [];
+    var map = {};
+    S.commentators.forEach(function (n) { map[normName(n)] = n; });
+    var out = [];
+    act.forEach(function (n) { var m = map[normName(n)]; if (m && out.indexOf(m) < 0) out.push(m); });
+    return out;
+  } catch (e) { return []; }
 }
 
 function markStale() {

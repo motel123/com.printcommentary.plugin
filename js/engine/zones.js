@@ -32,13 +32,18 @@ function paintZone(doc, el, items, o) {
   var cols = itemsByCol(items);
   if (o.mode === 'auto' && (cols[0].length || cols[1].length) && (!cols[0].length || !cols[1].length)) {
     var list = cols[0].length ? cols[0] : cols[1];
-    var flow = doc.createElement('div'); flow.className = 'cc-single';
-    var hasHeading = !!(o.heads && list.length && appendZoneHeading(doc, flow, list[0]));
+    // כותרת המפרש נשארת מחוץ למיכל הרב-טורי. column-span:all בתוך
+    // multicol יוצר מקטעי עמודות נפרדים ועלול לשנות את גובה האזור בכל
+    // הוספת קטע בזמן המדידה, ולכן לגרום לעימוד לא יציב.
+    var single = doc.createElement('div'); single.className = 'cc-single';
+    var hasHeading = !!(o.heads && list.length && appendZoneHeading(doc, single, list[0]));
+    var flow = doc.createElement('div'); flow.className = 'cc-single-flow';
     list.forEach(function (it, i) {
       if (hasHeading && i === 0 && it.sn) { var first = cloneItem(it, it.html, it.cont); first.sn = false; flow.appendChild(renderCom(doc, first)); }
       else flow.appendChild(renderCom(doc, it));
     });
-    el.appendChild(flow);
+    single.appendChild(flow);
+    el.appendChild(single);
     return;
   }
   if (!o.mode || o.mode === 'none' || !cols[0].length || !cols[1].length) {
@@ -101,13 +106,15 @@ function layoutFill(doc, el, items, heads) {
   }
   if (j < 0 || j >= list.length) return lay;
   var item = list[j], pe = paras[j];
-  var toks = tokenize(item.html), brk = breakPoints(toks), lo = 0, hi = brk.length - 1, best = -1;
+  var toks = tokenize(item.html), brk = safeBreakPoints(toks, item.cont), lo = 0, hi = brk.length - 1, best = -1;
   while (lo <= hi) {
     var mid = (lo + hi) >> 1;
     setCom(pe, item, splitAt(toks, brk[mid])[0]);
     // האזור צמוד לתחתית הדף ולכן זז כשהטקסט מתקצר — מודדים יחסית לראש הטור בכל בדיקה
     if (pe.getBoundingClientRect().bottom - lng.getBoundingClientRect().top <= splitLimit + 0.5) { best = mid; lo = mid + 1; } else { hi = mid - 1; }
   }
+  // תחילת פסקה שרק כמה מילים בודדות ממנה נכנסו בתחתית הטור — כל הפסקה יורדת אל הרוחב המלא
+  if (best >= 0 && j > 0 && !item.cont && countWords(splitAt(toks, brk[best])[0]) < MIN_START_WORDS) best = -1;
   var keep = list.slice(0, j), after = list.slice(j + 1);
   if (best >= 0) {
     var parts = splitAt(toks, brk[best]);

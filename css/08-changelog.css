@@ -61,8 +61,6 @@
 @keyframes clRise { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
 
 @media (max-width: 700px) {
-  .btn-ghost span { display: none; }
-  .btn-ghost { padding: 0 8px; }
   .cl-overlay { padding: 12px; }
   .cl-panel { max-height: 90vh; }
 }
@@ -70,3 +68,39 @@
   .cl-dot, .cl-overlay, .cl-panel { animation: none; }
 }
 @media print { .cl-overlay, #btn-changelog { display: none !important; } }
+
+/* חלון שינויים קומפקטי יותר */
+.cl-panel { width: min(540px, 100%); max-height: min(78vh, 660px); border-radius: 14px; }
+.cl-head { padding: 13px 16px 11px; gap: 9px; }
+.cl-head h2 { font-size: 1.05em; }
+.cl-sub { font-size: 0.8em; }
+.cl-list { padding: 6px 9px 9px; }
+.cl-rel { margin: 4px 0; }
+.cl-sum { gap: 8px; padding: 8px 10px; font-size: 0.92em; }
+.cl-items { padding: 1px 12px 9px; font-size: 0.9em; }
+.cl-item { gap: 8px; padding: 4px 0; line-height: 1.4; }
+.cl-tag { min-width: 46px; padding: 2px 6px; font-size: 0.68em; }
+.cl-foot { padding: 8px 16px; font-size: 0.76em; }
+
+/* ───────── דיווח למפתח ───────── */
+.btn-icon { width: 34px; padding: 0; justify-content: center; }
+.btn-icon .cl-dot { position: absolute; top: 5px; inset-inline-end: 5px; }
+.cl-tools { display: flex; padding: 8px 12px 0; }
+.cl-tools[hidden] { display: none; }
+.rp-open { height: 32px; padding: 0 12px; font-size: 0.92em; border-color: color-mix(in srgb, var(--color-outline) 60%, transparent); }
+.cl-list[hidden], .cl-foot[hidden] { display: none; }
+.cl-report { display: flex; flex-direction: column; gap: 4px; overflow: auto; padding: 12px 16px 16px; }
+.cl-report[hidden] { display: none; }
+.cl-report .link-btn { align-self: flex-start; margin-bottom: 6px; }
+.cl-report .field-label { margin-top: 8px; }
+.cl-report .check { margin-top: 6px; }
+.rp-text { width: 100%; min-height: 120px; resize: vertical; font: inherit; line-height: 1.5; user-select: text; }
+.rp-preview { margin-top: 8px; font-size: 0.85em; color: var(--color-on-surface-variant); }
+.rp-preview summary { cursor: pointer; }
+.rp-preview pre { margin-top: 6px; padding: 8px 10px; white-space: pre-wrap; direction: rtl; font: inherit; border-radius: 8px; background: color-mix(in srgb, var(--color-on-surface) 6%, transparent); user-select: text; }
+.rp-status { margin-top: 8px; padding: 8px 12px; border-radius: 10px; font-size: 0.9em; font-weight: 600; background: color-mix(in srgb, var(--color-on-surface) 7%, transparent); }
+.rp-status[hidden] { display: none; }
+.rp-status.rp-ok { background: color-mix(in srgb, #2e7d32 14%, transparent); color: #2e7d32; }
+.rp-status.rp-err { background: color-mix(in srgb, var(--color-error) 12%, transparent); color: var(--color-error); }
+.rp-actions { display: flex; gap: 8px; margin-top: 12px; }
+.rp-actions button:disabled { opacity: 0.55; cursor: default; }

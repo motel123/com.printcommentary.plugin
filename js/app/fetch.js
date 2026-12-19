@@ -26,7 +26,7 @@ async function fetchSource(book, start, endEx, onProgress, cancelled) {
       var k = next++;
       if (k >= n) return;
       try {
-        var d = await rpc('reader.getSectionTextMap', { bookId: book.bookId, sectionIndex: start + k, layer: 'both' });
+        var d = await rpc('reader.getSectionTextMap', bookRef(book, { sectionIndex: start + k, layer: 'both' }));
         var t = pickText(d);
         if (!t) empties++;
         out[k] = { r: t, s: d && typeof d.sourceText === 'string' ? d.sourceText : null };
@@ -42,18 +42,22 @@ async function fetchSource(book, start, endEx, onProgress, cancelled) {
   for (var w = 0; w < 6; w++) workers.push(worker());
   await Promise.all(workers);
   if (cancelled()) return null;
-  if (failures === n) throw new Error('קריאת טקסט הספר נכשלה: ' + errText(firstErr));
+  if (failures === n) {
+    var hint = (book.source === 'user' || (book.type && book.type !== 'text'))
+      ? ' (ספר אישי או קובץ: אם הבעיה חוזרת, פתחו את הספר בקורא של אוצריא ונסו שוב)' : '';
+    throw new Error('קריאת טקסט הספר נכשלה: ' + errText(firstErr) + hint);
+  }
   if (empties === n) throw new Error('לא התקבל טקסט מהספר (התשובה ריקה).');
   return out;
 }
 
 /** קישורים בטווח שורות (חלון עד 200); אם נקטע — מפצלים לחצאים. */
-async function collectLinks(bookId, s, e, titles, anchors) {
-  var d = await rpc('library.getLinks', { bookId: bookId, startLine: s, endLine: e, targetTitles: titles, includeAnchors: !!anchors });
+async function collectLinks(book, s, e, titles, anchors) {
+  var d = await rpc('library.getLinks', bookRef(book, { startLine: s, endLine: e, targetTitles: titles, includeAnchors: !!anchors }));
   if (d && d.truncated && e > s) {
     var m = (s + e) >> 1;
-    var a = await collectLinks(bookId, s, m, titles, anchors);
-    var b = await collectLinks(bookId, m + 1, e, titles, anchors);
+    var a = await collectLinks(book, s, m, titles, anchors);
+    var b = await collectLinks(book, m + 1, e, titles, anchors);
     return a.concat(b);
   }
   return (d && d.links) || [];
@@ -67,7 +71,7 @@ async function fetchLinks(book, start, endEx, names, onProgress, cancelled) {
   var total = endEx - start;
   for (var s = start; s < endEx; s += 200) {
     if (cancelled()) return null;
-    var arr = await collectLinks(book.bookId, s, Math.min(s + 199, endEx - 1), names, true);
+    var arr = await collectLinks(book, s, Math.min(s + 199, endEx - 1), names, true);
     arr.forEach(function (l) {
       if (order[l.targetTitle] == null) return;
       var an = l.anchor;

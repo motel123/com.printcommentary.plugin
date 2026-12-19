@@ -10,10 +10,8 @@
  */
 function buildLines(range, texts, comm) {
   assignFonts(comm);
-  var cmp = PG.itemCmp(S.orderMode);
-  var subCmp = S.orderMode === 'position'
-    ? function (a, b) { return ((a.sl || 0) - (b.sl || 0)) || ((a.ord || 0) - (b.ord || 0)) || ((a.tl || 0) - (b.tl || 0)); }
-    : function (a, b) { return ((a.ord || 0) - (b.ord || 0)) || ((a.sl || 0) - (b.sl || 0)) || ((a.tl || 0) - (b.tl || 0)); };
+  var cmp = PG.itemCmp('commentator');
+  var subCmp = function (a, b) { return ((a.ord || 0) - (b.ord || 0)) || ((a.sl || 0) - (b.sl || 0)) || ((a.tl || 0) - (b.tl || 0)); };
   function expand(items) {
     var out = [];
     items.forEach(function (it) {
@@ -22,15 +20,21 @@ function buildLines(range, texts, comm) {
         // segmentize מבצע את שתי הפעולות באותו אופן שבו מסומנים עוגני מקור למפרש.
         var subItems = it.subs.slice().sort(subCmp);
         if (subItems.some(function (sb) { return sb.anchorStart != null; })) {
-          var marked = PG.segmentize(it.html, null, subItems, { marks: S.marksMode, order: S.orderMode });
+          var marked = PG.segmentize(it.html, null, subItems, { marks: S.marksMode, order: 'commentator' });
           it.html = marked.map(function (sg) { return sg.html; }).join('');
         }
+        if (S.colsMode === 'stream' && S.selected.length === 2 && it.ord === 1) it.level = 3;
+        else it.level = 1;
         out.push(it);
         subItems.forEach(function (sb) {
-          sb.pk = it.key; sb.nest = S.subLayout !== 'stream';
+          sb.pk = it.key; sb.parentOrd = it.ord; sb.nest = S.subLayout !== 'stream';
           out.push(sb);
         });
-      } else out.push(it);
+      } else {
+        if (S.colsMode === 'stream' && S.selected.length === 2 && it.ord === 1) it.level = 3;
+        else it.level = 1;
+        out.push(it);
+      }
     });
     return out;
   }
@@ -54,7 +58,7 @@ function buildLines(range, texts, comm) {
       if (items.length) out.set(idx, expand(items.slice().sort(cmp)));
       continue;
     }
-    PG.segmentize(html, texts[k].s, items, { marks: S.marksMode, order: S.orderMode }).forEach(function (sg, si) {
+    PG.segmentize(html, texts[k].s, items, { marks: S.marksMode, order: 'commentator' }).forEach(function (sg, si) {
       var ck = idx + '.' + si;
       lines.push({ idx: idx, html: sg.html, h: 0, seg: si, ck: ck });
       if (sg.items.length) out.set(ck, expand(sg.items));
@@ -68,15 +72,16 @@ function buildLines(range, texts, comm) {
 }
 
 /** קובע לכל קטע מפרש אם להציג לפניו את שם המפרש. בשלושה זרמים — בנפרד לכל זרם. */
-function applyNameMode(lines, comm, mode, multi, stream, multiSub) {
-  var prev = { 1: null, 2: null }, single = null;
+function applyNameMode(lines, comm, mode, multi, stream, multiSub, separateCom) {
+  var prev = { 1: null, 2: null, 3: null }, single = null;
   lines.forEach(function (ln) {
     (comm.get(ln.ck) || []).forEach(function (it) {
-      var lv = stream && it.level === 2 ? 2 : 1;
-      var m = stream ? (lv === 2 ? multiSub : multi) : multi;
-      var p = stream ? prev[lv] : single;
+      var lv = stream && it.level === 2 ? 2 : (separateCom && it.level === 3 ? 3 : 1);
+      var split = stream || separateCom;
+      var m = lv === 2 ? multiSub : multi;
+      var p = split ? prev[lv] : single;
       it.sn = mode === 'always' || (mode === 'auto' && m && it.name !== p);
-      if (stream) prev[lv] = it.name; else single = it.name;
+      if (split) prev[lv] = it.name; else single = it.name;
     });
   });
 }

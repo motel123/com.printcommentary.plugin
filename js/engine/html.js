@@ -11,10 +11,11 @@ function esc(s) {
 /* ───────── ניקוי HTML תוך שמירת עיצוב ─────────
  * נשמרים: הדגשה, נטוי, קו תחתון, גדול/קטן, כתב עילי/תחתי, כותרות (כהדגשה בגודל), וגודל גופן יחסי
  * (כמחלקות fs-*). כל השאר — מאפיינים, צבעים, גופנים, סקריפטים — מוסר. */
-var SIMPLE = { b: 'b', strong: 'b', i: 'i', em: 'i', u: 'u', ins: 'u', small: 'small', big: 'big', sup: 'sup', sub: 'sub' };
+var SIMPLE = { b: 'b', strong: 'b', i: 'i', em: 'i', u: 'u', ins: 'u', s: 's', strike: 's', del: 's', small: 'small', big: 'big', sup: 'sup', sub: 'sub' };
 var HEAD = { h1: 'hd1', h2: 'hd2', h3: 'hd3', h4: 'hd4', h5: 'hd4', h6: 'hd4' };
 var KEY_SIZE = { 'xx-small': 0.6, 'x-small': 0.75, small: 0.89, medium: 1, large: 1.2, 'x-large': 1.5, 'xx-large': 2, smaller: 0.83, larger: 1.2 };
 var FONT_ATTR = { 1: 0.63, 2: 0.82, 3: 1, 4: 1.13, 5: 1.5, 6: 2, 7: 3 };
+var NAMED_COLORS = { red: 1, darkred: 1, maroon: 1, brown: 1, blue: 1, darkblue: 1, navy: 1, green: 1, darkgreen: 1, teal: 1, olive: 1, purple: 1, orange: 1, gray: 1, grey: 1, dimgray: 1, dimgrey: 1, crimson: 1, indigo: 1, magenta: 1, fuchsia: 1 };
 
 function parseSize(v) {
   v = String(v).trim().toLowerCase();
@@ -30,27 +31,46 @@ function parseSize(v) {
     default: return NaN;
   }
 }
-function sizeClass(r) {
-  if (!isFinite(r) || r <= 0) return '';
-  if (r >= 1.7) return 'fs-xxl';
-  if (r >= 1.35) return 'fs-xl';
-  if (r >= 1.1) return 'fs-l';
-  if (r <= 0.65) return 'fs-xs';
-  if (r <= 0.92) return 'fs-s';
-  return '';
+/** גודל יחסי → עטיפה. גדולים מאוד נשארים כמחלקות (fs-xl/fs-xxl, יש להן כללי גובה שורה); השאר בגודל המדויק (em). */
+function sizeWrap(r) {
+  if (!isFinite(r) || r <= 0) return null;
+  if (r >= 1.7) return ['span', 'fs-xxl'];
+  if (r >= 1.35) return ['span', 'fs-xl'];
+  if (Math.abs(r - 1) < 0.03) return null;
+  r = Math.min(3, Math.max(0.4, r));
+  return ['span', null, 'font-size:' + (Math.round(r * 100) / 100) + 'em'];
+}
+/** צבע בטוח להדפסה: רק פורמטים מוכרים; שחור ולבן/בהיר מאוד (שלא יראו על הנייר) מדולגים. */
+function cleanColor(v) {
+  v = String(v || '').trim().toLowerCase();
+  var m, r, g, b;
+  if ((m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/.exec(v))) {
+    var h = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1];
+    r = parseInt(h.substr(0, 2), 16); g = parseInt(h.substr(2, 2), 16); b = parseInt(h.substr(4, 2), 16);
+  } else if ((m = /^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/.exec(v))) {
+    r = +m[1]; g = +m[2]; b = +m[3];
+    if (r > 255 || g > 255 || b > 255) return '';
+  } else if (NAMED_COLORS[v]) {
+    return v;
+  } else return '';
+  var lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  if (lum > 0.8 || lum < 0.06) return '';
+  return 'rgb(' + r + ',' + g + ',' + b + ')';
 }
 
-/** רשימת עטיפות לאלמנט: [['b'], ['span','fs-l'], ...] */
+/** רשימת עטיפות לאלמנט: [['b'], ['span', 'class', 'style'], ...] */
 function wrapsOf(el, tag) {
-  var w = [], m;
+  var w = [], m, sw, col;
   if (SIMPLE[tag]) w.push([SIMPLE[tag]]);
   if (HEAD[tag]) w.push(['b', HEAD[tag]]);
-  if (tag === 'font' && el.getAttribute('size')) {
-    var fs = el.getAttribute('size').trim(), r;
-    if (/^[+-]\d$/.test(fs)) r = FONT_ATTR[Math.min(7, Math.max(1, 3 + parseInt(fs, 10)))];
-    else r = FONT_ATTR[parseInt(fs, 10)];
-    var c = sizeClass(r);
-    if (c) w.push(['span', c]);
+  if (tag === 'font') {
+    if (el.getAttribute('size')) {
+      var fs = el.getAttribute('size').trim(), r;
+      if (/^[+-]\d$/.test(fs)) r = FONT_ATTR[Math.min(7, Math.max(1, 3 + parseInt(fs, 10)))];
+      else r = FONT_ATTR[parseInt(fs, 10)];
+      if ((sw = sizeWrap(r))) w.push(sw);
+    }
+    if (el.getAttribute('color') && (col = cleanColor(el.getAttribute('color')))) w.push(['span', null, 'color:' + col]);
   }
   var st = el.getAttribute ? (el.getAttribute('style') || '') : '';
   if (st) {
@@ -60,14 +80,17 @@ function wrapsOf(el, tag) {
     }
     if (/font-style\s*:\s*italic/i.test(st)) w.push(['i']);
     if (/text-decoration[^;]*underline/i.test(st)) w.push(['u']);
-    if ((m = /font-size\s*:\s*([^;]+)/i.exec(st))) {
-      var c2 = sizeClass(parseSize(m[1]));
-      if (c2) w.push(['span', c2]);
+    if (/text-decoration[^;]*line-through/i.test(st)) w.push(['s']);
+    if ((m = /vertical-align\s*:\s*([^;]+)/i.exec(st))) {
+      var va = m[1].trim().toLowerCase();
+      if (va === 'super') w.push(['sup']); else if (va === 'sub') w.push(['sub']);
     }
+    if ((m = /(?:^|[;\s])font-size\s*:\s*([^;]+)/i.exec(st)) && (sw = sizeWrap(parseSize(m[1])))) w.push(sw);
+    if ((m = /(?:^|[;\s])color\s*:\s*([^;]+)/i.exec(st)) && (col = cleanColor(m[1]))) w.push(['span', null, 'color:' + col]);
   }
   return w;
 }
-function openTag(w) { return '<' + w[0] + (w[1] ? ' class="' + w[1] + '"' : '') + '>'; }
+function openTag(w) { return '<' + w[0] + (w[1] ? ' class="' + w[1] + '"' : '') + (w[2] ? ' style="' + w[2] + '"' : '') + '>'; }
 
 /** מנקה HTML: משאיר רק עיצוב בטוח; כל השאר הופך לטקסט. */
 function sanitize(input) {
@@ -131,6 +154,55 @@ function breakPoints(toks) {
     if (toks[i].k === 'sp' && i > first && i < last) b.push(i);
   }
   return b;
+}
+
+var MIN_START_WORDS = 6; // פחות מילים מזה מתחילת פסקה בסוף דף/טור — הפסקה כולה עוברת הלאה (paginate.js, zones.js)
+
+/** האם המילה היא סימון מספור של פסקה: (א)  [ב]  ג)  (יא  12.  א.  וגם גרשיים כמו (י"ב). */
+var MARK_NUM = '(?:[א-ת]{1,3}|[א-ת]{1,2}["\u05f4\u05f3\'][א-ת]|\\d{1,3})';
+var MARK_OPEN = new RegExp('^[(\\[{]' + MARK_NUM + '[)\\]}]?[.:,]?$');
+var MARK_CLOSE = new RegExp('^' + MARK_NUM + '[)\\]}][.:,]?$');
+var MARK_DOT = /^(?:[א-ת]|\d{1,3})[.:]$/;
+function isMarkerWord(w) {
+  w = String(w || '').replace(/[\u0591-\u05c7]/g, '');
+  return MARK_OPEN.test(w) || MARK_CLOSE.test(w) || MARK_DOT.test(w);
+}
+
+/**
+ * נקודות פיצול מותרות כמו breakPoints, אבל בלי להשאיר בסוף הדף כותרת או סימון של תחילת פסקה לבדם:
+ *  1. אחרי סימון מספור — (א), ב), ג. — אסור לפצל; הוא נשאר צמוד למילה שאחריו.
+ *  2. פסקה (שאינה המשך) שפותחת בכותרת מודגשת קצרה (עד 4 מילים, למשל "פסוק ב") — הכותרת נשארת צמודה למילה הראשונה שאחריה.
+ * isCont = הקטע הוא המשך פסקה מהדף הקודם, ולכן אין בו כותרת פתיחה.
+ */
+function safeBreakPoints(toks, isCont) {
+  var all = breakPoints(toks), forbid = {}, i, lastWord = '';
+  for (i = 0; i < toks.length; i++) {
+    if (toks[i].k === 'w') lastWord = toks[i].s;
+    else if (toks[i].k === 'sp' && isMarkerWord(lastWord)) forbid[i] = true;
+  }
+  if (!isCont) {
+    var j = 0;
+    while (j < toks.length && toks[j].k === 'sp') j++;
+    var t0 = toks[j], m0 = t0 && t0.k === 'tag' ? /^<([a-z0-9]+)/i.exec(t0.s) : null;
+    if (m0 && m0[1].toLowerCase() !== 'br' && t0.s.charAt(1) !== '/') {
+      var name = m0[1].toLowerCase(), depth = 0, words = 0, brs = false, end = -1, k;
+      for (k = j; k < toks.length; k++) {
+        var t = toks[k];
+        if (t.k === 'w') words++;
+        else if (t.k === 'tag') {
+          var mt = /^<(\/?)([a-z0-9]+)/i.exec(t.s), nm = mt[2].toLowerCase();
+          if (nm === 'br') brs = true;
+          else if (nm === name) { depth += mt[1] ? -1 : 1; if (depth === 0) { end = k; break; } }
+        }
+      }
+      if (end > 0 && words > 0 && words <= 4 && !brs) {
+        k = end + 1;
+        while (k < toks.length && toks[k].k !== 'w') k++;
+        if (k < toks.length) for (i = 0; i <= k; i++) forbid[i] = true;
+      }
+    }
+  }
+  return all.filter(function (b) { return !forbid[b]; });
 }
 
 /** מפצל ב-i: [ראש, זנב] ומסגור תגיות פתוחות כך שכל חצי תקין. */

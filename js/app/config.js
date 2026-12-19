@@ -28,8 +28,8 @@ var S = {
   levels: [], level: null, fromPos: 0, toPos: 0, lineCount: null,
   commentators: [], selected: [],
   pageKey: 'a4', srcPt: 13, comPt: 10, namesMode: 'auto',
-  layout: 'single', marksMode: 'auto', orderMode: 'commentator', subLayout: 'stream', colsMode: 'none', showRules: true, continuous: { src: false, com: false, sub: false }, fonts: { c0: 'def', c1: 'def', s0: 'def', s1: 'def' }, sub: {}, subOpen: false,
+  layout: 'single', marksMode: 'auto', subLayout: 'stream', colsMode: 'fill', continuous: { src: true, com: true, sub: true }, fonts: { c0: 'def', c1: 'def', s0: 'def', s1: 'def' }, sub: {}, subOpen: false,
   theme: null, run: 0, cancel: false, building: false, built: null,
   zoomMode: 'fit', zoomManual: 1, zoom: 1,
-  view: 'scroll', cur: 0, panelHidden: false, flipping: false
+  view: 'scroll', cur: 0, panelHidden: false, previewBarHidden: false, flipping: false
 };

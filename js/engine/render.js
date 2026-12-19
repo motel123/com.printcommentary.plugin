@@ -46,14 +46,15 @@ function cloneItem(item, html, cont) {
   return o;
 }
 
-/** בונה דף מוגמר (לתצוגה ולהדפסה) מנתוני דף: מקור למעלה, מפרש באמצע, מפרש על מפרש (אם יש) למטה. */
-function renderPage(doc, page, number, showRules) {
-  var pg = doc.createElement('div'); pg.className = 'page' + (showRules === false ? ' no-rules' : '');
+/** בונה דף מוגמר: מקור, מפרש ראשון, מפרש שני בזרם נפרד (אם נבחר), ומפרש על מפרש. */
+function renderPage(doc, page, number) {
+  var pg = doc.createElement('div'); pg.className = 'page';
   var sheet = doc.createElement('div'); sheet.className = 'sheet';
   var continuous = page.continuous || {};
   var src = doc.createElement('div'); src.className = 'src' + (continuous.src ? ' continuous' : '');
   var com = doc.createElement('div'); com.className = 'com' + (continuous.com ? ' continuous' : '');
-  var com2 = doc.createElement('div'); com2.className = 'com2' + (continuous.sub ? ' continuous' : '');
+  var com2 = doc.createElement('div'); com2.className = 'com2' + (continuous.com ? ' continuous' : '');
+  var com3 = doc.createElement('div'); com3.className = 'com3' + (continuous.sub ? ' continuous' : '');
   if (page.title) {
     var title = doc.createElement('div');
     title.className = 'page-title';
@@ -61,11 +62,24 @@ function renderPage(doc, page, number, showRules) {
     sheet.appendChild(title);
   }
   page.src.forEach(function (ln) { appendSrcLine(doc, src, ln); });
-  var zc = page.zc || {}, zs = page.zs || {};
+  var zc = page.zc || {}, zm = page.zm || {}, zs = page.zs || {};
   paintZone(doc, com, page.com, { mode: zc.mode, heads: zc.heads, layout: zc.layout });
-  paintZone(doc, com2, page.sub || [], { mode: zs.mode, heads: zs.heads, layout: zs.layout, topHeading: true });
-  sheet.appendChild(src); sheet.appendChild(com); sheet.appendChild(com2);
-  var no = doc.createElement('div'); no.className = 'pno'; no.textContent = String(number);
-  pg.appendChild(sheet); pg.appendChild(no);
+  paintZone(doc, com2, page.second || [], { mode: zm.mode, heads: zm.heads, layout: zm.layout, topHeading: true });
+  paintZone(doc, com3, page.sub || [], { mode: zs.mode, heads: zs.heads, layout: zs.layout, topHeading: true });
+  sheet.appendChild(src); sheet.appendChild(com);
+  if (page.second && page.second.length) sheet.appendChild(com2);
+  if (page.sub && page.sub.length) sheet.appendChild(com3);
+  var no = doc.createElement('div'); no.className = 'pno' + (page.credit ? ' has-credit' : ''); no.textContent = String(number);
+  pg.appendChild(sheet);
+  if (page.header) {
+    var hd = doc.createElement('div'); hd.className = 'phd'; hd.textContent = page.header;
+    pg.appendChild(hd);
+  }
+  pg.appendChild(no);
+  if (page.credit) {
+    var cr = doc.createElement('div'); cr.className = 'pcredit';
+    cr.textContent = 'הודפס מתוכנת אוצריא ע"י תוסף הדפסה משודרגת';
+    pg.appendChild(cr);
+  }
   return pg;
 }

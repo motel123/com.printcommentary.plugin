@@ -14,7 +14,6 @@ function setProgress(label, sub, frac) {
 function resetPreview() {
   $('#pages').textContent = '';
   clearSheets();
-  document.body.classList.remove('sv-sheets');
   $('#preview-bar').hidden = true;
   $('#empty').hidden = false;
   $('#progress').hidden = true;
@@ -51,15 +50,13 @@ function readOptions() {
   S.pageKey = $('#sel-page').value;
   S.namesMode = $('#sel-names').value;
   S.layout = $('#sel-layout').value;
-  S.marksMode = $('#sel-marks').value;
-  S.orderMode = $('#sel-group').value;
+  S.marksMode = $('#chk-marks').checked ? 'auto' : 'none';
   S.subLayout = $('#sel-sublayout').value;
   S.colsMode = $('#sel-cols').value;
-  S.showRules = $('#chk-rules').checked;
   S.continuous = { src: $('#chk-src-cont').checked, com: $('#chk-com-cont').checked, sub: $('#chk-sub-cont').checked };
   Otzaria.call('storage.set', { key: 'settings', value: {
     pageKey: S.pageKey, srcPt: S.srcPt, comPt: S.comPt, namesMode: S.namesMode,
-    layout: S.layout, marksMode: S.marksMode, orderMode: S.orderMode, subLayout: S.subLayout, colsMode: S.colsMode, showRules: S.showRules, continuous: S.continuous, fonts: S.fonts
+    layout: S.layout, marksMode: S.marksMode, subLayout: S.subLayout, colsMode: S.colsMode, continuousDefaultsVersion: 2, layoutDefaultsVersion: 1, continuous: S.continuous, fonts: S.fonts
   } }).catch(function () {});
 }
 
@@ -94,7 +91,6 @@ async function build() {
   $('#stale').hidden = true;
   $('#pages').textContent = '';
   clearSheets();
-  document.body.classList.remove('sv-sheets');
   $('#preview-bar').hidden = true;
   $('#empty').hidden = true;
   $('#progress').hidden = false;
@@ -153,12 +149,13 @@ async function build() {
     }
     if (!lines.length) throw new Error('בטווח שנבחר אין טקסט להדפסה.');
     var streams = S.subLayout === 'stream' && hasSubs;
+    var separateCom = S.colsMode === 'stream' && names.length === 2;
     var subNames = {};
     Object.keys(subSel).forEach(function (pp) { subSel[pp].forEach(function (n) { subNames[n] = 1; }); });
-    applyNameMode(lines, comm, S.namesMode, streams ? names.length > 1 : (names.length > 1 || hasSubs), streams, Object.keys(subNames).length > 1);
+    applyNameMode(lines, comm, S.namesMode, names.length > 1 || hasSubs, streams, Object.keys(subNames).length > 1, separateCom);
 
     // תצוגה רציפה: מסירים מעברי שורה פנימיים ומציגים את הפריטים ברצף.
-    function removeBreaks(html) { return String(html || '').replace(/<br\s*\/?\s*>/gi, ' '); }
+    function removeBreaks(html) { return String(html || '').replace(/<br\s*\/?\s*>/gi, ' ').replace(/^(?:\s|&nbsp;|\u00a0)+/i, ''); }
     if (S.continuous.src) lines.forEach(function (ln) { ln.html = removeBreaks(ln.html); });
     if (S.continuous.com || S.continuous.sub) comm.forEach(function (list) {
       list.forEach(function (it) {
@@ -171,19 +168,19 @@ async function build() {
 
     // שני מפרשים בטורים: טור לכל מפרש; שם המפרש בראש הטור (או לפני כל קטע, לפי ההגדרה)
     var subShort = subShortNames();
-    var zcMode = S.colsMode !== 'none' && names.length >= 1 ? 'auto' : 'none';
-    var zsMode = S.colsMode !== 'none' && streams && subShort.length >= 1 ? 'auto' : 'none';
+    var zcMode = S.colsMode === 'fill' && names.length >= 1 ? 'auto' : 'none';
+    var zsMode = S.colsMode === 'fill' && streams && subShort.length >= 1 ? 'auto' : 'none';
     comm.forEach(function (list) {
       var pc = 0;
       list.forEach(function (it) {
         var inSub = streams && it.level === 2;
         if (inSub) it.col = zsMode !== 'none' ? Math.max(0, subShort.indexOf(it.name)) : 0;
-        else if (it.level === 2) it.col = pc;
+        else if (it.level === 2) it.col = 0;
+        else if (it.level === 3) it.col = 0;
         else { it.col = zcMode !== 'none' && it.ord === 1 ? 1 : 0; pc = it.col; }
-        // שם המפרש מוצג בכותרת הטור/האזור, ולכן מכבים אותו בתוך הטקסט — אבל לא למפרש-על-מפרש שמוצג
-        // בתוך הטור של מפרש-האב (ללא כותרת משלו): שם בו נקבע לפי applyNameMode (אוטומטי/תמיד/לא).
+        // שם המפרש מוצג בכותרת הטור/האזור, ולכן מכבים אותו בתוך הטקסט.
         var nestedSub = it.level === 2 && !streams;
-        if (!nestedSub && (inSub ? zsMode !== 'none' : zcMode !== 'none')) it.sn = S.namesMode === 'always';
+        if (!nestedSub && (inSub ? zsMode !== 'none' : (it.level === 1 && zcMode !== 'none'))) it.sn = S.namesMode === 'always';
       });
     });
 
@@ -191,16 +188,24 @@ async function build() {
     setProgress('מסדר דפים…', '', 0.82);
     var measure = $('#measure');
     measure.textContent = '';
-    var mp = document.createElement('div'); mp.className = 'page' + (S.showRules ? '' : ' no-rules');
+    var mp = document.createElement('div'); mp.className = 'page';
     var sheet = document.createElement('div'); sheet.className = 'sheet';
     var srcEl = document.createElement('div'); srcEl.className = 'src' + (S.continuous.src ? ' continuous' : '');
     var comEl = document.createElement('div'); comEl.className = 'com' + (S.continuous.com ? ' continuous' : '');
-    var com2El = document.createElement('div'); com2El.className = 'com2' + (S.continuous.sub ? ' continuous' : '');
-    sheet.appendChild(srcEl); sheet.appendChild(comEl); sheet.appendChild(com2El); mp.appendChild(sheet); measure.appendChild(mp);
+    var com2El = document.createElement('div'); com2El.className = 'com2' + (S.continuous.com ? ' continuous' : '');
+    var com3El = document.createElement('div'); com3El.className = 'com3' + (S.continuous.sub ? ' continuous' : '');
+    sheet.appendChild(srcEl); sheet.appendChild(comEl);
+    if (separateCom) sheet.appendChild(com2El);
+    if (streams) sheet.appendChild(com3El);
+    mp.appendChild(sheet); measure.appendChild(mp);
 
     var pages = await PG.paginate({
-      doc: document, sheet: sheet, srcEl: srcEl, comEl: comEl, sub2El: streams ? com2El : null, lines: lines, comm: comm,
-      zc: { mode: zcMode, heads: S.namesMode === 'auto' }, zs: { mode: zsMode, heads: S.namesMode === 'auto' },
+      doc: document, sheet: sheet, srcEl: srcEl, comEl: comEl,
+      com2El: separateCom ? com2El : null, sub3El: streams ? com3El : null,
+      separateCom: separateCom, lines: lines, comm: comm,
+      zc: { mode: zcMode, heads: S.namesMode === 'auto' },
+      zm: { mode: 'none', heads: S.namesMode === 'auto' },
+      zs: { mode: zsMode, heads: S.namesMode === 'auto' },
       pageTitle: printHeading(range), continuous: S.continuous,
       isCancelled: cancelled, tick: tick,
       onProgress: function (done, tot, np) {
@@ -210,19 +215,23 @@ async function build() {
     measure.textContent = '';
     if (!pages) throw new Error('__cancel__');
 
+    assignPageHeaders(pages);
+    if (pages.length) pages[pages.length - 1].credit = true;
     var box = $('#pages');
     var frag = document.createDocumentFragment();
-    pages.forEach(function (pg, i) { frag.appendChild(PG.renderPage(document, pg, i + 1, S.showRules)); });
+    pages.forEach(function (pg, i) { frag.appendChild(PG.renderPage(document, pg, i + 1)); });
     box.appendChild(frag);
 
     var booklet = S.layout === 'booklet';
     S.built = { title: book.title + ' — ' + rangeTitle(range), pages: pages.length, booklet: booklet, pageKey: pageKey, faces: booklet ? PG.imposeBooklet(pages.length).faces : null };
+    // הגיליונות המקופלים נוצרים לצורך הדפסה בלבד; התצוגה נשארת בסדר קריאה.
     if (booklet) buildSheets(); else clearSheets();
     $('#progress').hidden = true;
     $('#preview-bar').hidden = false;
-    var label = pages.length + (pages.length === 1 ? ' דף' : ' דפים') + ' · ' + PAGES[pageKey].label;
-    if (booklet) label += ' · חוברת: ' + (PG.imposeBooklet(pages.length).total / 4) + ' גיליונות ' + PAGES[pageKey].sheet.label;
-    $('#page-count').textContent = label;
+    var meta = PAGES[pageKey].label;
+    if (booklet) meta += ' · הדפסה כחוברת (' + (PG.imposeBooklet(pages.length).total / 4) + ' גיליונות)';
+    $('#page-count').textContent = pages.length + (pages.length === 1 ? ' דף' : ' דפים');
+    $('#page-meta').textContent = meta;
     $('#btn-print').disabled = false; $('#btn-pdf').disabled = false;
     S.cur = 0;
     S.zoomMode = S.view === 'scroll' ? 'fit' : 'page';

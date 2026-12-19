@@ -56,6 +56,7 @@ input[type="number"].input { text-align: center; }
 .link-btn:hover { text-decoration: underline; }
 
 /* ───────── בחירת ספר ───────── */
+.picker-actions { margin-top: 6px; }
 .results {
   list-style: none; margin-top: 6px;
   border: 1px solid var(--color-outline); border-radius: var(--radius);
@@ -131,3 +132,106 @@ input[type="number"].input { text-align: center; }
   border: 1px solid var(--color-error); color: var(--color-error);
   font-size: 0.9em; white-space: pre-wrap;
 }
+
+
+/* ───────── כותרות מתקפלות ועיצוב משופר ───────── */
+.card { box-shadow: 0 1px 2px rgba(20, 28, 40, 0.035); transition: border-color .18s ease, box-shadow .18s ease; }
+.card:not(.is-disabled):hover { border-color: color-mix(in srgb, var(--color-primary) 30%, var(--color-outline)); }
+.card-title { margin: 0 0 12px; }
+.card-title:has(.card-toggle) { margin: -2px -4px 0; }
+.card-toggle {
+  width: 100%; display: flex; align-items: center; gap: 10px;
+  padding: 4px; border: 0; border-radius: 9px; background: transparent;
+  color: var(--color-on-surface); font: inherit; text-align: right; cursor: pointer;
+  transition: background .16s ease;
+}
+.card-toggle:hover { background: var(--color-primary-subtle); }
+.card-toggle:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.card-toggle-label { flex: 1; font-size: 1em; font-weight: 700; }
+.card-chevron {
+  width: 30px; height: 30px; flex: 0 0 30px; padding: 6px;
+  border: 1px solid var(--color-outline); border-radius: 9px;
+  color: var(--color-on-surface-variant); transition: transform .2s ease, background .2s ease, color .2s ease;
+}
+.card-chevron path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.card-toggle[aria-expanded="true"] .card-chevron { transform: rotate(180deg); background: var(--color-primary-subtle); color: var(--color-primary); }
+.card-body { padding-top: 12px; animation: card-reveal .18s ease-out; }
+@keyframes card-reveal { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+.card-body[hidden] { display: none; }
+.card .field-label { line-height: 1.45; }
+.card .select, .card .input { min-height: 36px; }
+.check { min-height: 30px; padding: 3px 2px; }
+@media (prefers-reduced-motion: reduce) { .card, .card-chevron, .card-body { animation: none; transition: none; } }
+
+
+/* ───────── חלוקה פנימית בפאנל המפרשים ───────── */
+.subsection { margin-bottom: 14px; }
+.subsection-title { margin: 0 0 9px; font-size: .96em; font-weight: 700; color: var(--color-on-surface); }
+.inner-disclosure { margin-top: 10px; border: 1px solid var(--color-outline); border-radius: 11px; overflow: hidden; background: color-mix(in srgb, var(--color-surface) 94%, var(--color-primary)); }
+.inner-toggle {
+  width: 100%; min-height: 43px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 9px 12px; border: 0; background: transparent; color: var(--color-on-surface);
+  font: inherit; font-size: .92em; font-weight: 650; text-align: right; cursor: pointer;
+  transition: background .16s ease;
+}
+.inner-toggle:hover { background: var(--color-primary-subtle); }
+.inner-toggle:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+.inner-chevron { width: 23px; height: 23px; flex: 0 0 23px; padding: 3px; border-radius: 7px; color: var(--color-on-surface-variant); transition: transform .2s ease, color .2s ease, background .2s ease; }
+.inner-chevron path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.inner-toggle[aria-expanded="true"] .inner-chevron { transform: rotate(180deg); color: var(--color-primary); background: var(--color-primary-subtle); }
+.inner-body { padding: 11px 12px 12px; border-top: 1px solid var(--color-outline); animation: card-reveal .16s ease-out; }
+.inner-body[hidden], #font-options[hidden] { display: none; }
+.inner-body > div + div { margin-top: 12px; }
+.marks-check { font-weight: 650; }
+
+
+/* ───────── הגדרות תצוגה: חלוקה ברורה ונוחה ───────── */
+#card-display .section-intro {
+  margin: 0 0 13px; padding: 10px 12px; border-radius: 10px;
+  background: var(--color-secondary-subtle); color: var(--color-on-surface-variant);
+  font-size: .88em; line-height: 1.55;
+}
+#card-display .inner-disclosure { margin-top: 11px; }
+#card-display #display-body .field-label,
+#card-display #font-body .field-label { margin-bottom: 7px; }
+#card-display .check { padding: 5px 3px; }
+#card-display .marks-check { margin-top: 4px; }
+#card-opts .opts { gap: 13px 12px; }
+#card-opts .opts > div { min-width: 0; }
+#card-opts #booklet-hint { margin-top: 8px; }
+@media (max-width: 420px) {
+  #card-opts .opts { grid-template-columns: 1fr; }
+  #card-opts .opts .full { grid-column: auto; }
+}
+
+/* ───────── בורר כותרות עם חיפוש ורשימה נפתחת ───────── */
+.range-picker { position: relative; display: flex; align-items: stretch; }
+.range-picker .range-input { padding-inline-end: 42px; }
+.range-picker-arrow {
+  position: absolute; inset-inline-end: 2px; top: 2px; bottom: 2px; width: 36px;
+  display: grid; place-items: center; border: 0; border-radius: calc(var(--radius) - 2px);
+  background: transparent; color: var(--color-on-surface-variant); cursor: pointer;
+}
+.range-picker-arrow:hover, .range-picker-arrow[aria-expanded="true"] { background: var(--color-primary-subtle); color: var(--color-primary); }
+.range-picker-arrow svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.range-options {
+  position: absolute; z-index: 30; inset-inline: 0; top: calc(100% + 3px);
+  max-height: 260px; overflow-y: auto; padding: 4px;
+  border: 1px solid var(--color-outline); border-radius: var(--radius);
+  background: var(--color-surface); box-shadow: 0 6px 18px rgba(0,0,0,.14);
+}
+.range-option {
+  display: block; width: 100%; padding: 8px 10px; border: 0; border-radius: 6px;
+  background: transparent; color: var(--color-on-surface); font: inherit; font-size: .92em;
+  text-align: right; direction: rtl; cursor: pointer;
+}
+.range-option:hover, .range-option:focus-visible, .range-option[aria-selected="true"] {
+  background: var(--color-primary-subtle); outline: none;
+}
+.range-options-empty { padding: 10px; color: var(--color-on-surface-variant); font-size: .88em; }
+
+/* צפיפות מתונה יותר בפאנל */
+.controls .card { padding: 11px 13px 13px; }
+.controls .card-title { margin-bottom: 9px; }
+.controls .field-label { margin-top: 8px; }
+.controls .input, .controls .select { padding: 7px 9px; }

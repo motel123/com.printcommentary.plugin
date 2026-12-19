@@ -51,20 +51,130 @@ function optionLabel(e) {
 function populateSelects(reset) {
   var from = $('#sel-from'), to = $('#sel-to');
   var positions = entriesAtLevel();
-  [from, to].forEach(function (sel) {
-    sel.textContent = '';
-    positions.forEach(function (pos) {
-      var o = document.createElement('option');
-      o.value = String(pos);
-      o.textContent = optionLabel(S.toc[pos]);
-      sel.appendChild(o);
-    });
-  });
   if (positions.length) {
-    S.fromPos = positions[0]; S.toPos = positions[0];
-    from.value = String(S.fromPos); to.value = String(S.toPos);
+    if (reset || !Number.isInteger(S.fromPos) || positions.indexOf(S.fromPos) < 0) S.fromPos = positions[0];
+    if (reset || !Number.isInteger(S.toPos) || positions.indexOf(S.toPos) < 0) S.toPos = positions[0];
+    from.value = optionLabel(S.toc[S.fromPos]);
+    to.value = optionLabel(S.toc[S.toPos]);
+  } else {
+    from.value = ''; to.value = '';
   }
+  closeRangeTitles('from');
+  closeRangeTitles('to');
   updateRangeSummary();
+}
+
+function rangeInput(which) { return which === 'from' ? $('#sel-from') : $('#sel-to'); }
+function rangeOptions(which) { return which === 'from' ? $('#from-title-options') : $('#to-title-options'); }
+
+/** פותח רשימה מלאה או מסוננת של הכותרות, בתוך חלונית בחירה אחידה בשני השדות. */
+function renderRangeTitles(which, query, open) {
+  var input = rangeInput(which), list = rangeOptions(which);
+  var q = String(query == null ? input.value || '' : query).trim().toLocaleLowerCase();
+  list.textContent = '';
+  var found = 0;
+  entriesAtLevel().forEach(function (pos) {
+    var label = optionLabel(S.toc[pos]);
+    if (q && label.toLocaleLowerCase().indexOf(q) < 0 && S.toc[pos].text.toLocaleLowerCase().indexOf(q) < 0) return;
+    var item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'range-option';
+    item.setAttribute('role', 'option');
+    item.setAttribute('data-pos', String(pos));
+    item.setAttribute('aria-selected', String(pos === (which === 'from' ? S.fromPos : S.toPos)));
+    item.textContent = label;
+    item.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    item.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        var siblings = Array.prototype.slice.call(list.querySelectorAll('.range-option'));
+        var at = siblings.indexOf(item), next = e.key === 'ArrowDown' ? Math.min(at + 1, siblings.length - 1) : Math.max(at - 1, 0);
+        if (siblings[next]) siblings[next].focus();
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault(); selectRangeTitle(which, pos);
+      } else if (e.key === 'Escape') {
+        e.preventDefault(); closeRangeTitles(which); input.focus();
+      }
+    });
+    item.addEventListener('click', function () { selectRangeTitle(which, pos); });
+    list.appendChild(item);
+    found++;
+  });
+  if (!found) {
+    var empty = document.createElement('div');
+    empty.className = 'range-options-empty';
+    empty.textContent = 'לא נמצאו כותרות מתאימות';
+    list.appendChild(empty);
+  }
+  list.hidden = !open;
+  input.setAttribute('aria-expanded', String(!!open));
+  var arrow = input.parentNode.querySelector('.range-picker-arrow');
+  if (arrow) arrow.setAttribute('aria-expanded', String(!!open));
+}
+
+function openRangeTitles(which) {
+  renderRangeTitles(which, '', true);
+}
+function filterRangeTitles(which) {
+  renderRangeTitles(which, rangeInput(which).value, true);
+}
+function closeRangeTitles(which) {
+  var input = rangeInput(which), list = rangeOptions(which);
+  if (!input || !list) return;
+  list.hidden = true;
+  input.setAttribute('aria-expanded', 'false');
+  var arrow = input.parentNode.querySelector('.range-picker-arrow');
+  if (arrow) arrow.setAttribute('aria-expanded', 'false');
+}
+
+function selectRangeTitle(which, pos) {
+  if (!Number.isInteger(pos) || !S.toc[pos]) return;
+  if (which === 'from') {
+    S.fromPos = pos;
+    if (S.toPos < pos) S.toPos = pos;
+    rangeInput('to').value = optionLabel(S.toc[S.toPos]);
+  } else {
+    S.toPos = pos;
+    if (S.fromPos > pos) S.fromPos = pos;
+    rangeInput('from').value = optionLabel(S.toc[S.fromPos]);
+  }
+  rangeInput(which).value = optionLabel(S.toc[pos]);
+  closeRangeTitles('from');
+  closeRangeTitles('to');
+  updateRangeSummary();
+  markStale();
+}
+
+/** תמיכה בהקלדה ידנית: בחירה מדויקת, או התאמה יחידה, בעת Enter/עזיבת השדה. */
+function commitRangeTitle(which) {
+  var input = rangeInput(which);
+  var value = String(input.value || '').trim().toLocaleLowerCase();
+  if (!value) return;
+  var matches = entriesAtLevel().filter(function (pos) {
+    var e = S.toc[pos];
+    return optionLabel(e).toLocaleLowerCase() === value || e.text.toLocaleLowerCase() === value;
+  });
+  if (!matches.length) matches = entriesAtLevel().filter(function (pos) {
+    var e = S.toc[pos];
+    return optionLabel(e).toLocaleLowerCase().indexOf(value) >= 0 || e.text.toLocaleLowerCase().indexOf(value) >= 0;
+  });
+  if (matches.length === 1) selectRangeTitle(which, matches[0]);
+}
+
+/** מציב את תחילת הטווח (ואת סופו, קטע אחד) בכותרת הספציפית ביותר שמכסה את שורת הקורא, כולל תת-כותרת; index הוא אינדקס שורה 0-based. */
+function applyReaderPosition(index) {
+  if (!Number.isInteger(index) || index < 0 || !S.toc.length) return false;
+  // הכותרת האחרונה (בסדר הספר) שמתחילה בשורה הנוכחית או לפניה היא הספציפית ביותר שמכסה אותה
+  var found = -1;
+  S.toc.forEach(function (e, pos) { if (e.index <= index) found = pos; });
+  if (found < 0) found = 0;
+  S.level = S.toc[found].level;
+  renderLevels();
+  populateSelects(false);
+  S.fromPos = found; S.toPos = found;
+  $('#sel-from').value = optionLabel(S.toc[found]); $('#sel-to').value = optionLabel(S.toc[found]);
+  updateRangeSummary();
+  return true;
 }
 
 function computeRange() {
@@ -96,8 +206,7 @@ function tocPath(pos) {
   return stack.map(function (x) { return x.text; });
 }
 
-function printHeading(range) {
-  var a = Math.min(S.fromPos, S.toPos), b = Math.max(S.fromPos, S.toPos);
+function headingText(a, b) {
   var first = tocPath(a), second = tocPath(b);
   var bookTitle = S.book ? String(S.book.title || '').trim() : '';
   // בחלק ממבני תוכן העניינים שם הספר מופיע גם ככותרת העליונה; אין להדפיסו פעמיים.
@@ -109,10 +218,44 @@ function printHeading(range) {
     var common = 0;
     while (common < first.length && common < second.length && first[common] === second[common]) common++;
     var changed = second.slice(common);
-    if (!changed.length && range && range.toTitle && range.toTitle !== range.fromTitle) changed = [range.toTitle];
+    if (!changed.length && a === Math.min(S.fromPos, S.toPos) && b === Math.max(S.fromPos, S.toPos)) {
+      var A = S.toc[a], B = S.toc[b];
+      if (A && B && B.text !== A.text) changed = [B.text];
+    }
     if (changed.length) title += ' – ' + changed.join(' · ');
   }
   return title;
+}
+
+function printHeading(range) {
+  return headingText(Math.min(S.fromPos, S.toPos), Math.max(S.fromPos, S.toPos));
+}
+
+/** הכותרת (ברמה שנבחרה או מעליה) שבתוקף בשורת ספר נתונה, בתוך הטווח שנבחר. */
+function headingPosForLine(idx) {
+  var a = Math.min(S.fromPos, S.toPos), b = Math.max(S.fromPos, S.toPos), found = a;
+  for (var i = a; i <= b && i < S.toc.length; i++) {
+    if (S.toc[i].index <= idx && S.toc[i].level <= S.level) found = i;
+  }
+  return found;
+}
+
+/**
+ * כותרת עליונה לכל דף (מהדף השני). בטווח של כותרת אחת היא קבועה; בטווח שבין כותרות
+ * היא מתחלפת לפי הכותרת שבדף (ראשונה ואחרונה). דף בלי שורות מקור ממשיך מהדף הקודם.
+ */
+function assignPageHeaders(pages) {
+  var a = Math.min(S.fromPos, S.toPos), b = Math.max(S.fromPos, S.toPos);
+  var full = printHeading(), last = a;
+  pages.forEach(function (pg, i) {
+    var pf = last, pl = last;
+    if (pg.src.length) {
+      pf = headingPosForLine(pg.src[0].idx);
+      pl = headingPosForLine(pg.src[pg.src.length - 1].idx);
+      last = pl;
+    }
+    pg.header = i === 0 ? '' : (a === b ? full : headingText(pf, pl));
+  });
 }
 
 function updateRangeSummary() {
@@ -142,8 +285,8 @@ async function changeStructure(key) {
   S.structure = key;
   try {
     var toc = key
-      ? await rpc('library.getBookAltToc', { bookId: S.book.bookId, structureKey: key })
-      : await rpc('library.getBookToc', { bookId: S.book.bookId });
+      ? await rpc('library.getBookAltToc', bookRef(S.book, { structureKey: key }))
+      : await rpc('library.getBookToc', bookRef(S.book));
     setToc(toc || []);
   } catch (e) { showNotice('טעינת החלוקה נכשלה: ' + errText(e)); }
 }

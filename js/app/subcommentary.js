@@ -1,6 +1,6 @@
 /*
  * subcommentary.js — מפרש על המפרש ופריסת טורים
- * בחירת מפרשים על המפרשים, רמזים בממשק (updateComHint), ומצב הטורים (syncColsUi).
+ * בחירת מפרשים על המפרשים, רמזים בממשק (updateComHint), ומצבי התצוגה (syncColsUi).
  */
 'use strict';
 
@@ -97,15 +97,15 @@ function colsAvail() {
   };
 }
 function syncColsUi() {
-  var a = colsAvail();
+  var a = colsAvail(), sel = $('#sel-cols'), streamOption = sel.querySelector('option[value="stream"]');
+  var canStream = S.selected.length === 2;
+  streamOption.disabled = !canStream;
+  streamOption.hidden = !canStream;
+  if (!canStream && sel.value === 'stream') sel.value = 'none';
   $('#cols-wrap').hidden = !(a.com || a.sub);
-  var where = [];
-  if (a.com) where.push('על המפרשים שנבחרו, גם כשנבחר מפרש אחד');
-  if (a.sub) where.push('על המפרשים שעל המפרש, גם כשנבחר אחד');
-  $('#cols-hint').textContent = where.length ? 'חל ' + where.join(' ו') + '. בדפים קטנים הטורים צרים — כדאי להקטין את גודל המפרש.' : '';
   // כתב לכל מפרש
   var cn = S.selected.map(shortName), sn = subShortNames();
-  $('#font-wrap').hidden = !(S.selected.length === 2 || (a.sub && sn.length === 2));
+  $('#font-options').hidden = !(S.selected.length === 2 || (a.sub && sn.length === 2));
   ['c0', 'c1', 's0', 's1'].forEach(function (k) {
     var isSub = k.charAt(0) === 's', i = +k.charAt(1), on = isSub ? (a.sub && sn.length === 2) : (S.selected.length === 2);
     var nm = (isSub ? sn : cn)[i];

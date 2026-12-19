@@ -35,6 +35,8 @@
 .fs-l { font-size: 1.15em; }
 .fs-s { font-size: 0.85em; }
 .fs-xs { font-size: 0.7em; }
+/* כתב עילי/תחתי מהמקור לא מנפח את גובה השורה (המדידה והציור זהים) */
+.page sup, .page sub { line-height: 0; }
 .hd1 { font-size: 1.3em; }
 .hd2 { font-size: 1.18em; }
 .hd3 { font-size: 1.08em; }
@@ -43,7 +45,6 @@
 .page { direction: rtl; }
 .ci.sub {
   font-size: 0.93em; margin-inline-start: 2.5mm; padding-inline-start: 1.5mm;
-  border-inline-start: 0.25mm solid var(--ink-soft);
 }
 
 /* ───────── גיליונות חוברת (מוצגים רק בהדפסה) ───────── */
@@ -63,7 +64,6 @@
 
 /* ───────── שני מפרשים בטורים ───────── */
 .cc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 5mm; align-items: start; position: relative; }
-.cc::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; border-left: 0.2mm solid var(--ink-soft); }
 .cc0, .cc1 { min-width: 0; }
 .chd { display: block; width: 100%; box-sizing: border-box; font-weight: 700; text-align: center; text-align-last: center; margin: 0 0 0.3em; }
 .ctail { margin-top: 0; }

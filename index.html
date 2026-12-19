@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>הדפסה עם מפרש</title>
+  <title>הדפסה משודרגת</title>
   <link rel="stylesheet" href="css/01-base.css">
   <link rel="stylesheet" href="css/02-layout.css">
   <link rel="stylesheet" href="css/03-controls.css">
@@ -17,15 +17,15 @@
 <div class="app-shell">
 
   <header class="topbar">
-    <h1>הדפסה עם מפרש</h1>
+    <h1>הדפסה משודרגת</h1>
     <button id="btn-panel" class="icon-btn" type="button" aria-pressed="false" aria-label="הסתרת פאנל ההגדרות" title="הסתרה / הצגה של ההגדרות (Ctrl+B)">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M15 4v16"/><rect class="pi-fill" x="15" y="4" width="6" height="16" rx="2" fill="currentColor" stroke="none"/></svg>
     </button>
-    <span class="subtitle" id="subtitle">המקור למעלה, המפרש למטה — דף אחר דף</span>
+    <span class="subtitle" id="subtitle">תצוגה נוחה, עימוד מדויק והדפסה מסודרת</span>
     <div class="topbar-actions">
-      <button id="btn-changelog" class="btn-ghost" type="button" aria-haspopup="dialog" title="מה חדש — רשימת השינויים בכל גרסה">
+      <button id="btn-changelog" class="btn-ghost btn-icon" type="button" aria-haspopup="dialog" aria-label="מה חדש" title="מה חדש — רשימת השינויים בכל גרסה">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 16v4M17 18h4"/></svg>
-        <span>מה חדש</span><i id="cl-dot" class="cl-dot" hidden></i>
+        <i id="cl-dot" class="cl-dot" hidden></i>
       </button>
       <button id="btn-pdf" class="btn-secondary" disabled>ייצוא PDF</button>
       <button id="btn-print" class="btn-primary" disabled>הדפסה</button>
@@ -40,8 +40,8 @@
         <h2 class="card-title"><span class="step">1</span>ספר</h2>
         <div id="book-picker">
           <input id="book-q" class="input" type="search" placeholder="חיפוש ספר לפי שם…" autocomplete="off" autofocus>
+          <div class="picker-actions"><button id="btn-from-reader" class="link-btn" type="button" title="בחירה מתוך הספרים הפתוחים כרגע בקורא">פתיחה מהקורא</button></div>
           <ul id="book-results" class="results" hidden></ul>
-          <button id="btn-current" class="link-btn" type="button">להשתמש בספר הפתוח בקורא</button>
         </div>
         <div id="book-chosen" class="chosen" hidden>
           <div class="chosen-name" id="book-name"></div>
@@ -51,7 +51,8 @@
       </section>
 
       <section class="card is-disabled" id="card-range">
-        <h2 class="card-title"><span class="step">2</span>טווח הדפסה</h2>
+        <h2 class="card-title"><button class="card-toggle" type="button" aria-expanded="true" aria-controls="range-body"><span class="step">2</span><span class="card-toggle-label">טווח הדפסה</span><svg class="card-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5 5 5-5"/></svg></button></h2>
+        <div class="card-body" id="range-body">
         <div id="struct-wrap" hidden>
           <label class="field-label" for="sel-struct">חלוקת הספר</label>
           <select id="sel-struct" class="select"></select>
@@ -59,48 +60,114 @@
         <label class="field-label">רמת כותרת</label>
         <div class="seg" id="levels" role="group" aria-label="רמת כותרת"></div>
         <label class="field-label" for="sel-from">מכותרת</label>
-        <select id="sel-from" class="select"></select>
+        <div class="range-picker" data-range-picker="from">
+          <input id="sel-from" class="select range-input" type="text" placeholder="בחירת כותרת או הקלדה לסינון…" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="from-title-options">
+          <button class="range-picker-arrow" type="button" aria-label="הצגת כל הכותרות" aria-expanded="false" aria-controls="from-title-options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5 5 5-5"/></svg></button>
+          <div id="from-title-options" class="range-options" role="listbox" hidden></div>
+        </div>
         <label class="field-label" for="sel-to">עד כותרת (כולל)</label>
-        <select id="sel-to" class="select"></select>
+        <div class="range-picker" data-range-picker="to">
+          <input id="sel-to" class="select range-input" type="text" placeholder="בחירת כותרת או הקלדה לסינון…" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="to-title-options">
+          <button class="range-picker-arrow" type="button" aria-label="הצגת כל הכותרות" aria-expanded="false" aria-controls="to-title-options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5 5 5-5"/></svg></button>
+          <div id="to-title-options" class="range-options" role="listbox" hidden></div>
+        </div>
         <div class="range-sum" id="range-sum"></div>
+        </div>
       </section>
 
       <section class="card is-disabled" id="card-com">
-        <h2 class="card-title"><span class="step">3</span>מפרש</h2>
-        <input id="com-q" class="input" type="search" placeholder="סינון מפרשים…" autocomplete="off">
-        <div class="com-list" id="com-list"></div>
-        <div class="order-list" id="sel-order" hidden></div>
-        <div class="hint" id="com-hint">לא נבחר מפרש — יודפס המקור בלבד.</div>
-        <button id="btn-sub" class="link-btn" type="button">+ הוספת מפרש על המפרש</button>
-        <div class="com-list" id="sub-box" hidden></div>
-        <div id="sub-opts" hidden>
-          <label class="field-label" for="sel-sublayout">תצוגת מפרש על המפרש</label>
-          <select id="sel-sublayout" class="select">
-            <option value="stream">זרם נפרד בתחתית הדף (מקור / מפרש / מפרש על מפרש)</option>
-            <option value="inline">משולב מתחת לפסקת המפרש</option>
-          </select>
+        <h2 class="card-title"><button class="card-toggle" type="button" aria-expanded="false" aria-controls="com-body"><span class="step">3</span><span class="card-toggle-label">הוספת מפרשים</span><svg class="card-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5 5 5-5"/></svg></button></h2>
+        <div class="card-body" id="com-body" hidden>
+          <div class="subsection">
+            <div class="inner-disclosure" id="com-pick">
+              <button class="inner-toggle" type="button" aria-expanded="false" aria-controls="com-pick-body">
+                <span>בחירת מפרשים</span>
+                <svg class="inner-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5 5 5-5"/></svg>
+              </button>
+              <div id="com-pick-body" class="inner-body" hidden>
+                <input id="com-q" class="input" type="search" placeholder="סינון מפרשים…" autocomplete="off">
+                <div class="com-list" id="com-list"></div>
+              </div>
+            </div>
+            <div class="order-list" id="sel-order" hidden></div>
+            <div class="hint" id="com-hint">לא נבחר מפרש — יודפס המקור בלבד.</div>
+            <button id="btn-sub" class="link-btn" type="button">+ הוספת מפרש על המפרש</button>
+            <div class="com-list" id="sub-box" hidden></div>
+          </div>
+
         </div>
-        <div id="cols-wrap" hidden>
-          <label class="field-label" for="sel-cols">תצוגת מפרשים בטורים</label>
-          <select id="sel-cols" class="select">
-            <option value="none">רצוף — זה אחרי זה</option>
-            <option value="fill">שני טורים דינמיים — גם למפרש יחיד; כשהקצר נגמר, הארוך ממשיך ברוחב מלא</option>
-          </select>
-          <div class="hint" id="cols-hint"></div>
+      </section>
+
+      <section class="card is-disabled" id="card-display">
+        <h2 class="card-title"><button class="card-toggle" type="button" aria-expanded="false" aria-controls="display-settings-body"><span class="step">4</span><span class="card-toggle-label">הגדרות תצוגה</span><svg class="card-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5 5 5-5"/></svg></button></h2>
+        <div class="card-body" id="display-settings-body" hidden>
+          <p class="section-intro">כאן מגדירים כיצד המקור והמפרשים יוצגו ויסודרו זה ביחס לזה.</p>
+          <div class="inner-disclosure">
+            <button class="inner-toggle" type="button" aria-expanded="false" aria-controls="display-body">
+              <span>1. תצוגת מפרשים ומפרש על מפרש</span>
+              <svg class="inner-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5 5 5-5"/></svg>
+            </button>
+            <div id="display-body" class="inner-body" hidden>
+              <div id="cols-wrap" hidden>
+                <label class="field-label" for="sel-cols">תצוגת מפרשים</label>
+                <select id="sel-cols" class="select">
+                  <option value="none">רצוף — זה אחרי זה</option>
+                  <option value="fill">2 טורים</option>
+                  <option value="stream">זרם נפרד</option>
+                </select>
+              </div>
+              <div id="sub-opts" hidden>
+                <label class="field-label" for="sel-sublayout">תצוגת מפרש על המפרש</label>
+                <select id="sel-sublayout" class="select">
+                  <option value="stream">זרם נפרד</option>
+                  <option value="inline">משולב מתחת לפסקת המפרש</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="inner-disclosure" id="font-options">
+            <button class="inner-toggle" type="button" aria-expanded="false" aria-controls="font-body">
+              <span>2. אפשרויות שינוי הכתב</span>
+              <svg class="inner-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5 5 5-5"/></svg>
+            </button>
+            <div id="font-body" class="inner-body" hidden>
+              <div id="font-wrap">
+                <div class="field-label">כתב לכל מפרש (גם לסימון שלו בטקסט המקור)</div>
+                <div id="font-rows"></div>
+              </div>
+            </div>
+          </div>
+          <div class="inner-disclosure">
+            <button class="inner-toggle" type="button" aria-expanded="false" aria-controls="continuous-body">
+              <span>תצוגה ברצף</span>
+              <svg class="inner-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5 5 5-5"/></svg>
+            </button>
+            <div class="inner-body" id="continuous-body" hidden>
+              <div class="field-label">הצגת קטעים ללא ירידות שורה ביניהם</div>
+              <label class="check"><input id="chk-src-cont" type="checkbox" checked> מקור ברצף</label>
+              <label class="check"><input id="chk-com-cont" type="checkbox" checked> מפרש ברצף</label>
+              <label class="check"><input id="chk-sub-cont" type="checkbox" checked> מפרש על המפרש ברצף</label>
+            </div>
+          </div>
+          <div class="full">
+            <label class="field-label" for="sel-names">הצגת שם המפרש</label>
+            <select id="sel-names" class="select">
+              <option value="auto">אוטומטי — רק כשיש כמה מפרשים ובמעבר ביניהם</option>
+              <option value="always">לפני כל קטע</option>
+              <option value="none">לא להציג</option>
+            </select>
+          </div>
+
+          <div class="full">
+            <label class="check marks-check"><input id="chk-marks" type="checkbox" checked> סימון מקום המפרש בטקסט המקור</label>
+            <div class="hint">כאשר האפשרות מסומנת, נשמרים סימני המקור וסימן חסר מתווסף.</div>
+          </div>
         </div>
-        <div id="font-wrap" hidden>
-          <div class="field-label">כתב לכל מפרש (גם לסימון שלו בטקסט המקור)</div>
-          <div id="font-rows"></div>
-        </div>
-        <label class="field-label" for="sel-group">סדר המפרשים בתוך כל קטע</label>
-        <select id="sel-group" class="select">
-          <option value="commentator">לפי המפרש, כפי שסידרתי</option>
-          <option value="position">לפי מיקום בטקסט (משולב)</option>
-        </select>
       </section>
 
       <section class="card is-disabled" id="card-opts">
-        <h2 class="card-title"><span class="step">4</span>עימוד</h2>
+        <h2 class="card-title"><button class="card-toggle" type="button" aria-expanded="false" aria-controls="opts-body"><span class="step">5</span><span class="card-toggle-label">הגדרות הדפסה</span><svg class="card-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5 5 5-5"/></svg></button></h2>
+        <div class="card-body" id="opts-body" hidden>
         <div class="opts">
           <div class="full">
             <label class="field-label" for="sel-page">גודל דף</label>
@@ -129,31 +196,9 @@
             <label class="field-label" for="in-com">גודל מפרש (pt)</label>
             <input id="in-com" class="input" type="number" min="6" max="24" step="0.5" value="10">
           </div>
-          <div class="full">
-            <label class="field-label" for="sel-names">הצגת שם המפרש</label>
-            <select id="sel-names" class="select">
-              <option value="auto">אוטומטי — רק כשיש כמה מפרשים ובמעבר ביניהם</option>
-              <option value="always">לפני כל קטע</option>
-              <option value="none">לא להציג</option>
-            </select>
-          </div>
-          <div class="full">
-            <label class="check"><input id="chk-rules" type="checkbox" checked> הצגת קווי הפרדה בין המקור למפרש ובין הטורים</label>
-          </div>
-          <div class="full">
-            <label class="field-label">תצוגה ברצף — ללא ירידות שורה בין קטעים</label>
-            <label class="check"><input id="chk-src-cont" type="checkbox"> מקור ברצף</label>
-            <label class="check"><input id="chk-com-cont" type="checkbox"> מפרש ברצף</label>
-            <label class="check"><input id="chk-sub-cont" type="checkbox"> מפרש על המפרש ברצף</label>
-          </div>
-          <div class="full">
-            <label class="field-label" for="sel-marks">סימון מקום המפרש בטקסט המקור</label>
-            <select id="sel-marks" class="select">
-              <option value="auto">סימנים מהמקור כפי שהם; סימן שחסר — יתווסף</option>
-              <option value="underline">כנ"ל, וקו תחתון מקווקו על הקטע המפורש</option>
-              <option value="none">בלי תוספות</option>
-            </select>
-          </div>
+
+
+        </div>
         </div>
       </section>
 
@@ -166,29 +211,38 @@
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
       </button>
       <div class="preview-bar" id="preview-bar" hidden>
-        <span id="page-count"></span>
-        <span id="stale" class="stale" hidden>ההגדרות השתנו — יש ליצור תצוגה מקדימה מחדש</span>
-        <span class="spacer"></span>
-        <div class="vmodes" id="view-modes" role="group" aria-label="מצב תצוגה">
-          <button type="button" data-view="scroll" class="on" title="כל הדפים ברצף, בגלילה">גלילה</button>
-          <button type="button" data-view="single" title="דף אחד בכל פעם">דף בודד</button>
-          <button type="button" data-view="book" title="ספר פתוח עם דפדוף: גלילה, מקשי החצים או לחיצה בקצה הדף מדפדפים">ספר</button>
-        </div>
-        <div class="pnav" role="group" aria-label="ניווט בין דפים">
-          <button id="pg-prev" type="button" aria-label="הדף הקודם" title="הדף הקודם (PageUp / ימינה)">→</button>
-          <input id="pg-in" class="input pg-in" type="number" min="1" value="1" aria-label="מספר דף">
-          <span id="pg-of"></span>
-          <span id="pg-note" class="pg-note"></span>
-          <button id="pg-next" type="button" aria-label="הדף הבא" title="הדף הבא (PageDown / שמאלה)">←</button>
-        </div>
-        <div class="zoom" role="group" aria-label="זום">
-          <button id="z-out" type="button" aria-label="הקטנה" title="הקטנה (Ctrl + −)">−</button>
-          <span class="z-val" id="z-val">100%</span>
-          <button id="z-in" type="button" aria-label="הגדלה" title="הגדלה (Ctrl + +)">+</button>
-          <button id="z-fit" type="button" class="on" title="התאמה לרוחב האזור">לרוחב</button>
-          <button id="z-page" type="button" title="התאמה כך שכל הדף נראה">לדף</button>
+        <div class="pb-inner">
+          <div class="pb-info">
+            <span id="page-count"></span>
+            <span id="page-meta" class="pb-meta"></span>
+            <span id="stale" class="stale" hidden><i aria-hidden="true"></i>ההגדרות השתנו — יש ליצור תצוגה מחדש</span>
+          </div>
+          <div class="vmodes" id="view-modes" role="group" aria-label="מצב תצוגה">
+            <button type="button" data-view="scroll" class="on" title="כל הדפים בסדר קריאה, בגלילה"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span class="lbl">גלילה</span></button>
+            <button type="button" data-view="single" title="דף אחד בכל פעם, בסדר קריאה"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/></svg><span class="lbl">דף בודד</span></button>
+            <button type="button" data-view="book" title="ספר פתוח עם דפדוף"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13C17 4 14 4.500 12 6z"/><path d="M12 6v13"/></svg><span class="lbl">ספר</span></button>
+          </div>
+          <div class="pnav" role="group" aria-label="ניווט בין דפים">
+            <button id="pg-prev" type="button" aria-label="הדף הקודם" title="הדף הקודם (PageUp / ימינה)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+            <input id="pg-in" class="pg-in" type="number" min="1" value="1" aria-label="מספר דף">
+            <span id="pg-of"></span>
+            <span id="pg-note" class="pg-note"></span>
+            <button id="pg-next" type="button" aria-label="הדף הבא" title="הדף הבא (PageDown / שמאלה)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+          </div>
+          <div class="zoom" role="group" aria-label="זום">
+            <button id="z-out" type="button" aria-label="הקטנה" title="הקטנה (Ctrl + −)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+            <span class="z-val" id="z-val">100%</span>
+            <button id="z-in" type="button" aria-label="הגדלה" title="הגדלה (Ctrl + +)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+            <i class="pb-sep" aria-hidden="true"></i>
+            <button id="z-fit" type="button" class="on" aria-label="התאמה לרוחב" title="התאמה לרוחב האזור"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6v12M20 6v12M8 12h8M8 12l2.500-2.500M8 12l2.500 2.500M16 12l-2.500-2.500M16 12l-2.500 2.500"/></svg></button>
+            <button id="z-page" type="button" aria-label="התאמה לדף" title="התאמה כך שכל הדף נראה"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 9V7h2M15 9V7h-2M9 15v2h2M15 15v2h-2"/></svg></button>
+            <button id="z-100" type="button" class="txt" title="גודל מקורי 100%">1:1</button>
+          </div>
+          <button id="btn-hide-preview-bar" class="icon-btn preview-hide-btn" type="button" aria-label="הסתרת סרגל התצוגה" title="הסתרת הסרגל (Ctrl+Shift+H)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
         </div>
       </div>
+
+      <button id="btn-show-preview-bar" class="preview-show-btn" type="button" aria-label="הצגת סרגל התצוגה" title="הצגת סרגל התצוגה (Ctrl+Shift+H)" tabindex="-1"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
 
       <div class="stage" id="stage">
         <div class="empty" id="empty">
@@ -232,8 +286,33 @@
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </header>
+    <div id="cl-tools" class="cl-tools"><button id="rp-open" class="btn-ghost rp-open" type="button" title="שליחת דיווח על תקלה או הצעה למפתח התוסף"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.600 7.100L4 20l1-4.500A8 8 0 1 1 21 12z"/><path d="M12 8v4M12 15.500v.01"/></svg><span>דיווח למפתח</span></button></div>
     <div id="cl-list" class="cl-list"></div>
-    <footer id="cl-foot" class="cl-foot"></footer>
+    <div id="cl-report" class="cl-report" hidden>
+      <button id="rp-back" class="link-btn" type="button">← חזרה לרשימת השינויים</button>
+      <label class="field-label" for="rp-type">סוג הדיווח</label>
+      <select id="rp-type" class="select">
+        <option value="bug">תקלה</option>
+        <option value="suggest">הצעה לשיפור</option>
+        <option value="other">אחר</option>
+      </select>
+      <label class="field-label" for="rp-text">תיאור</label>
+      <textarea id="rp-text" class="input rp-text" rows="6" maxlength="3500" placeholder="מה קרה, או מה הייתם רוצים לראות? כדאי לציין מה עשיתם ומה ציפיתם שיקרה."></textarea>
+      <div id="rp-mail-wrap" hidden>
+        <label class="field-label" for="rp-mail">כתובת מייל לחזרה (לא חובה)</label>
+        <input id="rp-mail" class="input" type="email" dir="ltr" autocomplete="email" placeholder="name@example.com">
+      </div>
+      <label class="check"><input id="rp-tech" type="checkbox" checked> לצרף מידע טכני על התוסף והגדרות העימוד</label>
+      <label class="check"><input id="rp-book" type="checkbox"> לצרף גם את שם הספר והטווח שנבחרו</label>
+      <details class="rp-preview"><summary>מה יישלח בנוסף לתיאור?</summary><pre id="rp-info"></pre></details>
+      <div class="hint">לא נשלח תוכן של ספרים. לפני השליחה תוצג בחלון של אוצריא תצוגה מקדימה של הדיווח, ושם תאשרו או תבטלו.</div>
+      <div id="rp-status" class="rp-status" role="status" hidden></div>
+      <div class="rp-actions">
+        <button id="rp-send" class="btn-primary" type="button">שליחה למפתח</button>
+        <button id="rp-cancel" class="btn-secondary" type="button">ביטול</button>
+      </div>
+    </div>
+    <footer id="cl-foot" class="cl-foot"><span id="cl-foot-text"></span></footer>
   </div>
 </div>
 
@@ -253,6 +332,7 @@
 <script src="js/app/util.js"></script>
 <script src="js/app/changelog-data.js"></script>
 <script src="js/app/changelog.js"></script>
+<script src="js/app/report.js"></script>
 <script src="js/app/book.js"></script>
 <script src="js/app/range.js"></script>
 <script src="js/app/commentators.js"></script>

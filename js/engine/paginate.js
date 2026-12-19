@@ -24,23 +24,22 @@ function unitCands(u) {
 }
 
 /**
- * cfg: { doc, sheet, srcEl, comEl, sub2El?, lines:[{idx,html,h,ck}], comm: Map(ck -> [items]),
- *        isCancelled(), onProgress(done,total,pages), tick() }
- * items לפי סדר קריאה; פריט level 2 (מפרש על מפרש) מכיל pk = מפתח המפרש שהוא מבאר.
- * אם ניתן sub2El — מפרשים על מפרשים נכנסים לאזור שלישי בתחתית הדף (שלושה זרמים מקבילים);
- * אחרת הם נשארים בזרם המפרש (משולבים).
- * מחזיר מערך דפים [{src, com, sub}], או null אם בוטל.
+ * cfg: { doc, sheet, srcEl, comEl, com2El?, sub3El?, separateCom?, lines, comm, ... }
+ * level 3 הוא המפרש השני בזרם נפרד; level 2 הוא מפרש על המפרש.
+ * com2El מקבל את המפרש השני, ו-sub3El מקבל מפרשים על מפרשים בזרם נפרד.
+ * מחזיר מערך דפים [{src, com, second, sub}], או null אם בוטל.
  *
  * הכלל (בין כל זרם לזרם שמתחתיו): פריט חדש בזרם העליון מופיע רק אחרי שכל ההמשך של
- * הזרם שמתחתיו הסתיים. כלומר מקור חדש לא מופיע לפני שהמפרש נגמר, ומפרש חדש לא מופיע
- * לפני שהמפרש על המפרש הקודם נגמר. פריט מקבל להיכנס לדף רק אחרי שהפריט שהוא מבאר התחיל.
+ * הזרם שמתחתיו הסתיים. כלומר מקור חדש לא מופיע לפני שהזרמים שמתחתיו הושלמו; המפרש השני מופרד מתחת לראשון,
+ * ומפרש על מפרש נשאר תלוי בכך שפסקת האב שלו התחילה. פריט מקבל להיכנס לדף רק אחרי שהפריט שהוא מבאר התחיל.
  */
 async function paginate(cfg) {
-  var doc = cfg.doc, sheet = cfg.sheet, srcEl = cfg.srcEl, comEl = cfg.comEl, sub2El = cfg.sub2El || null;
-  var stream = !!sub2El;
+  var doc = cfg.doc, sheet = cfg.sheet, srcEl = cfg.srcEl, comEl = cfg.comEl;
+  var com2El = cfg.com2El || null, sub3El = cfg.sub3El || null;
+  var stream = !!sub3El, separateCom = !!(cfg.separateCom && com2El);
   // אזורי המפרשים; מצב 'cols'/'fill' = שני זרמים מקבילים בטורים (ראו paintZone)
   function mkZone(el, c) { return { el: el, mode: (c && c.mode) || 'none', heads: !!(c && c.heads), items: [], layout: null }; }
-  var zc = mkZone(comEl, cfg.zc), zs = sub2El ? mkZone(sub2El, cfg.zs) : null;
+  var zc = mkZone(comEl, cfg.zc), zm = com2El ? mkZone(com2El, cfg.zm) : null, zs = sub3El ? mkZone(sub3El, cfg.zs) : null;
   var units = buildUnits(cfg.lines, cfg.comm);
   var totalLines = cfg.lines.length;
   var pages = [], carry = [], ui = 0, pend = null, linesDone = 0;
@@ -55,7 +54,7 @@ async function paginate(cfg) {
     var sheetBottom = sheet.getBoundingClientRect().bottom;
     // גבולות האזורים עצמם (בלוקים) כוללים את תיבות השורות המלאות, בניגוד ל-getBoundingClientRect
     // של פסקאות inline (טקסט רציף) שמחזיר רק את אזור התוכן של הגופן ומפספס חריגה של שורה אחרונה.
-    var zones = [srcEl, comEl, sub2El];
+    var zones = [srcEl, comEl, com2El, sub3El];
     for (var z = 0; z < zones.length; z++) {
       var ze = zones[z];
       if (ze && ze.offsetHeight && ze.getBoundingClientRect().bottom > sheetBottom + 0.25) return false;
@@ -69,23 +68,30 @@ async function paginate(cfg) {
     return true;
   }
   function isSub(item) { return stream && item.level === 2; }
-  function zoneOf(item) { return isSub(item) ? zs : zc; }
+  function isSecond(item) { return separateCom && item.level === 3; }
+  function zoneOf(item) {
+    if (isSub(item)) return zs;
+    if (isSecond(item)) return zm;
+    if (separateCom && item.level === 2 && item.parentOrd === 1) return zm;
+    return zc;
+  }
   function laneOf(item) {
-    var d = isSub(item), z = d ? zs : zc;
-    return (d ? 's' : 'c') + (z.mode !== 'none' && item.col === 1 ? 1 : 0);
+    var d = isSub(item), m = isSecond(item) || (separateCom && item.level === 2 && item.parentOrd === 1);
+    var z = d ? zs : (m ? zm : zc);
+    return (d ? 's' : (m ? 'm' : 'c')) + (z.mode !== 'none' && item.col === 1 ? 1 : 0);
   }
   var clone = cloneItem;
   function paintZ(z) {
     var cols = itemsByCol(z.items);
     if (z.mode === 'fill' || (z.mode === 'auto' && cols[0].length && cols[1].length)) z.layout = layoutFill(doc, z.el, z.items, z.heads);
-    else paintZone(doc, z.el, z.items, { mode: z.mode, heads: z.heads, topHeading: z === zs });
+    else paintZone(doc, z.el, z.items, { mode: z.mode, heads: z.heads, topHeading: z === zm || z === zs });
   }
   /** מניח פריט באזור שלו. מחזיר ידית: setHtml(html) לקיצור הטקסט, remove() לביטול ההנחה. */
   function place(item) {
     var z = zoneOf(item), ent;
     if (z.mode === 'none') {
       var addedHeading = false;
-      if (z === zs && z.heads && !z.el.querySelector('.chd')) addedHeading = appendZoneHeading(doc, z.el, item);
+      if ((z === zm || z === zs) && z.heads && !z.el.querySelector('.chd')) addedHeading = appendZoneHeading(doc, z.el, item);
       var shownItem = item;
       if (addedHeading && item.sn) { shownItem = clone(item, item.html, item.cont); shownItem.sn = false; }
       var el = renderCom(doc, shownItem); z.el.appendChild(el);
@@ -118,6 +124,7 @@ async function paginate(cfg) {
   }
   function sealPage(pg) {
     pg.zc = sealZone(zc, pg.com);
+    pg.zm = zm ? sealZone(zm, pg.second) : null;
     pg.zs = zs ? sealZone(zs, pg.sub) : null;
   }
   function wordsOf(items) { return countWords(items.map(function (x) { return x.html; }).join(' ')); }
@@ -126,18 +133,20 @@ async function paginate(cfg) {
    * מניח פריטים לפי סדר קריאה, כל אחד באזור שלו. פריט שלא נכנס במלואו מפוצל למילים;
    * ממנו והלאה הזרם שלו חסום, וכן הזרמים שמתחתיו/מעליו לפי הכלל.
    */
-  function placeSeq(queue) {
+  function placeSeq(queue, hasContent) {
     var placed = [], ents = [], leftover = [];
     var qkeys = {}, started = {};
     queue.forEach(function (it) {
       if (!isSub(it)) { qkeys[it.key] = true; if (it.cont) started[it.key] = true; }
     });
-    var bl = {}; // זרמים חסומים: c0,c1 (מפרש) ו-s0,s1 (מפרש על מפרש); בלי טורים — רק c0 ו-s0
+    var bl = {}; // c = מפרש ראשון, m = מפרש שני בזרם נפרד, s = מפרש על המפרש
     for (var q = 0; q < queue.length; q++) {
-      var item = queue[q], d = isSub(item), lane = laneOf(item);
+      var item = queue[q], d = isSub(item), second = isSecond(item), lane = laneOf(item);
       var blocked;
-      if (!stream) blocked = !!bl[lane];
+      if (!stream && !separateCom) blocked = !!bl[lane];
       else if (d) blocked = !!bl[lane] || !!(item.pk != null && qkeys[item.pk] && !started[item.pk]);
+      else if (second) blocked = !!bl[lane] || !!(bl.c0 || bl.c1) || !!(bl.s0 || bl.s1);
+      else if (separateCom) blocked = !!bl[lane] || !!(bl.m0 || bl.m1) || !!(bl.s0 || bl.s1);
       else blocked = !!bl[lane] || !!(bl.s0 || bl.s1);
       if (blocked) { leftover.push(item); bl[lane] = true; continue; }
       var ent = place(item);
@@ -146,13 +155,16 @@ async function paginate(cfg) {
         if (!d) started[item.key] = true;
         continue;
       }
-      var toks = tokenize(item.html), brk = breakPoints(toks);
+      var toks = tokenize(item.html), brk = safeBreakPoints(toks, item.cont);
       var lo = 0, hi = brk.length - 1, best = -1;
       while (lo <= hi) {
         var mid = (lo + hi) >> 1;
         ent.setHtml(splitAt(toks, brk[mid])[0]);
         if (fits()) { best = mid; lo = mid + 1; } else { hi = mid - 1; }
       }
+      // תחילת פסקה שרק כמה מילים בודדות ממנה נכנסו בסוף הדף — כל הפסקה עוברת לדף הבא.
+      // לא נעשה כשהפריט הוא הראשון בדף (אין מה לפנות, וזה היה יוצר לולאה).
+      if (best >= 0 && !item.cont && (hasContent || placed.length) && countWords(splitAt(toks, brk[best])[0]) < MIN_START_WORDS) best = -1;
       if (best >= 0) {
         var parts = splitAt(toks, brk[best]);
         ent.setHtml(parts[0]);
@@ -174,9 +186,9 @@ async function paginate(cfg) {
   function undoSrc(undos) { for (var q = undos.length - 1; q >= 0; q--) undos[q](); }
   function commitSrc(page, u) { u.items.forEach(function (it) { page.src.push(it.ln); }); linesDone += u.items.length; }
   function addPlaced(page, list) {
-    list.forEach(function (it) { (isSub(it) ? page.sub : page.com).push(it); });
+    list.forEach(function (it) { if (isSub(it)) page.sub.push(it); else if (isSecond(it)) page.second.push(it); else page.com.push(it); });
   }
-  function pageEmpty(page) { return !page.src.length && !page.com.length && !page.sub.length; }
+  function pageEmpty(page) { return !page.src.length && !page.com.length && !page.second.length && !page.sub.length; }
 
   var guard = 0, commCount = 0;
   cfg.comm.forEach(function (v) { commCount += v.length; });
@@ -185,20 +197,26 @@ async function paginate(cfg) {
   while (ui < units.length || pend || carry.length) {
     if (cfg.isCancelled && cfg.isCancelled()) return null;
     if (++guard > maxIter) throw new Error('עימוד נכשל (לולאה ארוכה מדי)');
-    srcEl.textContent = ''; comEl.textContent = ''; if (sub2El) sub2El.textContent = '';
-    zc.items = []; zc.layout = null; if (zs) { zs.items = []; zs.layout = null; }
-    var page = { src: [], com: [], sub: [], continuous: cfg.continuous || {}, title: pages.length === 0 ? (cfg.pageTitle || '') : '' };
+    // הכותרת מהדף הקודם (אם נשארה) מוסרת; היא נמדדת כאח של srcEl, בדיוק כמו בציור הסופי (render.js).
+    var oldTitle = sheet.querySelector('.page-title');
+    if (oldTitle && oldTitle.parentNode) oldTitle.parentNode.removeChild(oldTitle);
+    srcEl.textContent = ''; comEl.textContent = ''; if (com2El) com2El.textContent = ''; if (sub3El) sub3El.textContent = '';
+    zc.items = []; zc.layout = null; if (zm) { zm.items = []; zm.layout = null; } if (zs) { zs.items = []; zs.layout = null; }
+    var page = { src: [], com: [], second: [], sub: [], continuous: cfg.continuous || {}, title: pages.length === 0 ? (cfg.pageTitle || '') : '' };
     // הכותרת נכללת במדידת העמוד הראשון כדי שלא תגרום לגלישת תוכן בהדפסה.
+    // חשוב: היא ילדה של ה-sheet לפני srcEl (כמו ב-renderPage). כשהייתה בתוך srcEl, המרווח שלה
+    // התמזג (margin collapsing) עם margin-top של כותרת המקור הראשונה (.sl.h), ובציור הסופי המרווחים
+    // נחתכו ולא התמזגו — הדף יצא גבוה יותר מהמדידה והשורה האחרונה נחתכה ב-overflow:hidden.
     if (page.title) {
       var titleMeasure = doc.createElement('div');
       titleMeasure.className = 'page-title';
       titleMeasure.textContent = page.title;
-      srcEl.appendChild(titleMeasure);
+      sheet.insertBefore(titleMeasure, srcEl);
     }
 
     // 1. קודם ממשיכים את מה שנגלל מהדף הקודם (בכל הזרמים)
     if (carry.length) {
-      var rc = placeSeq(carry);
+      var rc = placeSeq(carry, false);
       if (!rc.placed.length) { // הגנה מלולאה: פריט שלא נכנס כלל מונח בכוח
         var forced = carry[0];
         place(forced);
@@ -231,7 +249,7 @@ async function paginate(cfg) {
 
       if (fits()) { // המקור נכנס, המפרשים לא — מנסים להתחיל אותם כאן
         var emptyPage = pageEmpty(page);
-        var r2 = cands.length ? placeSeq(cands) : { placed: [], ents: [], leftover: [] };
+        var r2 = cands.length ? placeSeq(cands, !pageEmpty(page)) : { placed: [], ents: [], leftover: [] };
         var ok = cands.length && r2.placed.length && (wordsOf(r2.placed) >= MIN_WORDS_PARTIAL || !r2.leftover.length);
         if (ok || emptyPage) {
           commitSrc(page, u); addPlaced(page, r2.placed);
@@ -254,7 +272,7 @@ async function paginate(cfg) {
         // שורה אחת ארוכה מדף שלם: מפצלים גם אותה
         var ln = u.items[0].ln;
         var el0 = renderSrc(doc, ln); srcEl.appendChild(el0);
-        var toks0 = tokenize(ln.html), brk0 = breakPoints(toks0);
+        var toks0 = tokenize(ln.html), brk0 = safeBreakPoints(toks0, isCont(ln));
         var lo0 = 0, hi0 = brk0.length - 1, best0 = -1;
         while (lo0 <= hi0) {
           var m0 = (lo0 + hi0) >> 1;

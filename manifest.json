@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "com.printcommentary.plugin",
   "name": "הדפסה משודרגת",
-  "version": "1.10.0",
-  "description": "הדפסת ספר עם מפרשים בעימוד אנכי או בשני טורים דינמיים, כולל זרם רציף ללא ירידות שורה לבחירה נפרדת למקור, למפרש ולמפרש על המפרש.",
+  "version": "1.0.2",
+  "description": "הדפסת ספר עם מפרשים; הגדרות התצוגה מרוכזות בחלון נפרד מהגדרות ההדפסה.",
   "author": "קב חומטין",
   "entrypoint": "index.html",
   "icon": "icon/icon.png",
@@ -17,7 +17,9 @@
     "reader.open",
     "plugin.storage.read",
     "plugin.storage.write",
-    "ui.feedback"
+    "ui.feedback",
+    "app.startup_contributions",
+    "reader.toolbar"
   ],
   "contributes": {
     "toolTab": {
@@ -25,6 +27,21 @@
       "order": 300,
       "defaultPinned": true,
       "iconName": "print_24_regular"
+    },
+    "startup": {
+      "toolbarItems": [
+        {
+          "id": "open-print-plugin",
+          "title": "הדפסה משודרגת — פתח ספר זה בתוסף",
+          "icon": "print_24_regular",
+          "contexts": [
+            "reader-text"
+          ],
+          "openPlugin": true
+        }
+      ]
     }
-  }
+  },
+  "homepage": "https://github.com/motel123/com.printcommentary.plugin",
+  "authorEmail": "mfmf052052@gmail.com"
 }

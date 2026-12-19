@@ -31,3 +31,15 @@ async function rpc(method, payload) {
   }
   throw new RpcError({ code: 'error.rate_limited', message: 'יותר מדי בקשות, נסו שוב' });
 }
+
+/**
+ * זהות ספר לקריאות API: bookUid (המזהה היציב של אוצריא — חובה לספרים אישיים, שלא ניתן לאתר לפי שם בלבד)
+ * יחד עם הכותרת (חלק מהקריאות דורשות אותה גם כשיש bookUid). extra = שדות נוספים לקריאה.
+ */
+function bookRef(book, extra) {
+  if (typeof book === 'string') book = { bookId: book }; // מפרשים וספרי יעד מזוהים לפי כותרת
+  var o = { bookId: book.bookId };
+  if (book.bookUid) o.bookUid = book.bookUid;
+  if (extra) for (var k in extra) if (Object.prototype.hasOwnProperty.call(extra, k)) o[k] = extra[k];
+  return o;
+}

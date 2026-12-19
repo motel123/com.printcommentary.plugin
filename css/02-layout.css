@@ -9,10 +9,12 @@
 .topbar {
   display: flex; align-items: center; gap: 10px;
   height: 56px; padding: 0 16px;
-  background: var(--color-surface-container-high);
+  background: color-mix(in srgb, var(--color-surface-container-high) 88%, var(--color-surface));
+  border-bottom: 1px solid color-mix(in srgb, var(--color-outline) 28%, transparent);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--color-on-surface) 4%, transparent);
   flex-shrink: 0;
 }
-.topbar h1 { font-size: 16px; font-weight: 600; color: var(--color-on-surface); white-space: nowrap; }
+.topbar h1 { font-size: 17px; font-weight: 700; letter-spacing: -0.2px; color: var(--color-on-surface); white-space: nowrap; }
 .topbar .subtitle {
   font-size: 12px; font-weight: 400; color: var(--color-on-surface-variant);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
@@ -40,3 +42,8 @@
   .controls { width: auto; border-inline-end: none; border-bottom: 1px solid var(--color-outline); overflow: visible; }
   .preview { min-height: 70vh; }
 }
+
+/* פריסה קומפקטית יותר לפאנל ההגדרות. הרוחב במשתנה אחד — גם ההסתרה (04-preview.css) נשענת עליו */
+:root { --controls-w: 350px; }
+.controls { width: var(--controls-w, 350px); padding: 11px; gap: 9px; }
+@media (max-width: 900px) { .controls { width: auto; padding: 10px; gap: 9px; } }
