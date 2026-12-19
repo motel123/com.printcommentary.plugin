@@ -1,70 +1,72 @@
-name: Build and Release Otzaria Plugin
+name: Release
 
 on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
   workflow_dispatch:
-    inputs:
-      tag:
-        description: "תג גרסה ל-Release (לדוגמה: v1.0.0 — אם ריק, יילקח מ-manifest.json)"
-        required: false
-        type: string
 
 permissions:
   contents: write
 
 jobs:
-  build-release:
+  check:
+    name: בדיקות
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: בדיקת קוד (תחביר, שמות כפולים, הפניות, אתחול, גרסה מול רשימת השינויים)
+        run: node tools/check.js
 
-      - name: Validate manifest and build .otzplugin
-        id: package
+  release:
+    name: בניית חבילה ופרסום
+    needs: check
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: קריאת הגרסה ובדיקת התאמה לתגית
         run: |
-          python3 - << 'EOF'
-          import json, os, zipfile
+          VERSION=$(node -p "require('./manifest.json').version")
+          TAG="${GITHUB_REF_NAME#v}"
+          if [ "$VERSION" != "$TAG" ]; then
+            echo "::error::התגית ($GITHUB_REF_NAME) לא תואמת לגרסה ב-manifest.json ($VERSION)"
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "FILE=com_printcommentary_plugin-${VERSION//./_}.otzplugin" >> "$GITHUB_ENV"
 
-          with open("manifest.json", "r", encoding="utf-8") as f:
-              manifest = json.load(f)
+      - name: בניית קובץ התוסף (.otzplugin)
+        run: |
+          zip -r -q "$FILE" index.html manifest.json css js icon
+          unzip -l "$FILE" | tail -n 3
 
-          for field in ("id", "version", "entrypoint"):
-              assert manifest.get(field), f"Missing required field in manifest.json: {field}"
-
-          if not os.path.exists(manifest["entrypoint"]):
-              raise FileNotFoundError(f"Entrypoint not found: {manifest['entrypoint']}")
-
-          plugin_id = manifest["id"]
-          version = manifest["version"]
-          out_name = f"{plugin_id}-{version}.otzplugin"
-
-          exclude_dirs = {".git", ".github"}
-          exclude_files = {".gitignore", ".gitattributes"}
-
-          with zipfile.ZipFile(out_name, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-              for root, dirs, files in os.walk("."):
-                  dirs[:] = [d for d in dirs if d not in exclude_dirs]
-                  for file in sorted(files):
-                      if file in exclude_files or file.endswith(".otzplugin"):
-                          continue
-                      full_path = os.path.join(root, file)
-                      arc_name = os.path.relpath(full_path, ".").replace("\\", "/")
-                      zf.write(full_path, arc_name)
-
-          tag_name = os.environ.get("INPUT_TAG", "").strip() or f"v{version}"
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-              out.write(f"artifact={out_name}\n")
-              out.write(f"version={version}\n")
-              out.write(f"tag={tag_name}\n")
-
-          print(f"Created {out_name} for tag {tag_name}")
+      - name: הכנת הערות שחרור מתוך רשימת השינויים
+        run: |
+          node - <<'EOF'
+          const vm = require('vm'), fs = require('fs');
+          const ctx = vm.createContext({});
+          vm.runInContext(fs.readFileSync('js/app/changelog-data.js', 'utf8'), ctx);
+          const v = process.env.VERSION;
+          const rel = ctx.CHANGELOG.find(r => r.version === v);
+          const label = { new: 'חדש', improve: 'שיפור', fix: 'תיקון' };
+          let out = '## גרסה ' + v + (rel ? ' · ' + rel.date : '') + '\n\n';
+          if (rel) rel.changes.forEach(c => { out += '- **' + (label[c[0]] || c[0]) + ':** ' + c[1] + '\n'; });
+          fs.writeFileSync('release-notes.md', out);
           EOF
-        env:
-          INPUT_TAG: ${{ inputs.tag }}
+          cat release-notes.md
 
-      - name: Create GitHub Release
+      - name: יצירת השחרור ב-GitHub
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.package.outputs.tag }}
-          name: "גרסה ${{ steps.package.outputs.version }}"
-          files: ${{ steps.package.outputs.artifact }}
-          generate_release_notes: true
+          name: גרסה ${{ env.VERSION }}
+          body_path: release-notes.md
+          files: ${{ env.FILE }}
