@@ -1,0 +1,91 @@
+/*
+ * page.css — מראה הדף עצמו: מקור, מפרש, טקסט רציף, אזור מדידה
+ * חשוב: סדר טעינת קבצי ה-CSS ב-index.html הוא סדר הקבצים (לפי המספר) — הוא קובע את ה-cascade. אין לשנות אותו.
+ */
+
+/* ───────── דף מודפס ───────── */
+.page {
+  position: relative; flex: none;
+  width: var(--pw); height: var(--ph);
+  background: var(--paper); color: var(--ink);
+  overflow: hidden;
+  box-shadow: 0 2px 14px color-mix(in srgb, var(--color-on-surface) 26%, transparent);
+}
+.sheet {
+  position: absolute; top: var(--mt); right: var(--mside); left: var(--mside);
+  height: calc(var(--ph) - var(--mt) - var(--mb) - 2mm);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.src {
+  flex: none; margin-bottom: 2.5mm;
+  font-family: var(--print-src-font); font-size: var(--src-size);
+  line-height: 1.4; text-align: justify; text-align-last: auto;
+}
+.com {
+  flex: none; margin-top: auto; padding-top: 1.8mm;
+  border-top: 0.35mm solid var(--ink);
+  font-family: var(--print-com-font); font-size: var(--com-size);
+  line-height: 1.35; text-align: justify; text-align-last: start;
+}
+.com2 {
+  flex: none; margin-top: auto; padding-top: 1.6mm;
+  border-top: 0.25mm solid var(--ink);
+  font-family: var(--print-com-font); font-size: calc(var(--com-size) * 0.94);
+  line-height: 1.33; text-align: justify; text-align-last: start;
+}
+.src:empty, .com:empty, .com2:empty { display: none; }
+/* הסתרת קווי ההפרדה לפי בחירת המשתמש */
+.page.no-rules .com,
+.page.no-rules .com2 { border-top: 0; padding-top: 0; }
+.page.no-rules .cc::before, .page.no-rules .cc-single::before { display: none; }
+/* חיבור רציף וסימטרי בין שני הטורים להמשך ברוחב מלא.
+   שתי המחלקות מטופלות באותה צורה, בלי תלות בסדר העמודות ב-RTL. */
+.cc.has-tail.tail-from-0 > .cc0 > .ci:last-child,
+.cc.has-tail.tail-from-1 > .cc1 > .ci:last-child { margin-bottom: 0; }
+.cc.has-tail.tail-from-0 > .cc0,
+.cc.has-tail.tail-from-1 > .cc1 { text-align-last: justify; }
+.ctail { margin-top: 0; }
+.sl, .ci { margin: 0 0 0.28em; }
+.src.continuous .sl:not(.h), .com.continuous .ci, .com2.continuous .ci, .ci.continuous {
+  display: inline; margin: 0 0.35em 0 0; break-inside: avoid;
+}
+/* טקסט רציף + גופן שונה מהמקור: הפסקה היא inline, וגופן שונה בתוך שורה ששלד השורה שלה בגופן אחר
+   מנפח את גובה השורה לפי מדדי הגופן (ascent/descent מעוגלים, ומשתנים עם הזום). המדידה בעימוד נעשתה
+   בלי זום, ולכן הדף המוצג/המודפס יצא גבוה יותר והשורה האחרונה נחתכה. line-height:0 על הפסקה הופך את גובה
+   השורה לתלוי רק בשלד של האזור (זהה בכל השורות ובכל זום). תגי עיצוב גדולים מקבלים חזרה את גובה השורה. */
+.com { --lh: 1.35; }
+.com2 { --lh: 1.33; }
+.ci.continuous.f-print, .ci.continuous.f-rashi { line-height: 0; }
+.ci.continuous.f-print .fs-xxl, .ci.continuous.f-rashi .fs-xxl,
+.ci.continuous.f-print .fs-xl, .ci.continuous.f-rashi .fs-xl,
+.ci.continuous.f-print .hd1, .ci.continuous.f-rashi .hd1,
+.ci.continuous.f-print .hd2, .ci.continuous.f-rashi .hd2 { line-height: var(--lh); }
+.cc-single {
+  column-count: 2; column-gap: 5mm; column-fill: balance;
+  position: relative; direction: rtl;
+}
+.cc-single::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 50%;
+  border-left: 0.2mm solid var(--ink-soft); pointer-events: none;
+}
+.cc-single > .chd { column-span: all; }
+.cc-single > .ci { break-inside: avoid-column; }
+.sl.h { display: block; width: 100%; font-weight: 700; text-align: center; text-align-last: center; margin-top: 0.5em; }
+.page-title {
+  flex: none; width: 100%; box-sizing: border-box; margin: 0 0 2.5mm;
+  font-family: var(--print-src-font); font-size: calc(var(--src-size) * 1.12);
+  font-weight: 700; line-height: 1.25; text-align: center; text-align-last: center;
+}
+.sl.h1 { font-size: 1.25em; }
+.sl.h2 { font-size: 1.12em; }
+.ci .cn { font-weight: 700; }
+.pno {
+  position: absolute; left: 0; right: 0; bottom: calc(var(--mb) / 2 - 2mm);
+  text-align: center; font-family: var(--font-ui); font-size: 9pt; color: var(--ink-soft);
+}
+
+/* אזור המדידה של העימוד — מחוץ למסך אך בתוך הפריסה */
+#measure { position: fixed; left: -30000px; top: 0; visibility: hidden; pointer-events: none; }
+#measure .page { box-shadow: none; }
+
+[hidden] { display: none !important; }

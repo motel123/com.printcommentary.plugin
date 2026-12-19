@@ -1,0 +1,22 @@
+/*
+ * print.css — כללי @media print (חלק א׳)
+ * חשוב: סדר טעינת קבצי ה-CSS ב-index.html הוא סדר הקבצים (לפי המספר) — הוא קובע את ה-cascade. אין לשנות אותו.
+ */
+
+/* ───────── הדפסה ───────── */
+@media print {
+  html, body { height: auto; overflow: visible; background: none; }
+  .topbar, .controls, .preview-bar, .empty, .progress, #measure { display: none !important; }
+  .app-shell, .workspace, .preview, .stage { display: block; height: auto; min-height: 0; overflow: visible; padding: 0; margin: 0; background: none; }
+  .pages { display: block !important; zoom: 1 !important; margin: 0 !important; width: auto !important; position: static !important; }
+  .pages.book::after, .bookfx { display: none !important; }
+  .pages.flipping > .page { visibility: visible !important; }
+  .page.pv-off { display: block !important; }
+  .stage.paged { display: block; }
+  .sheets { display: block !important; zoom: 1 !important; margin: 0 !important; }
+  .face.pv-off { display: flex !important; }
+  .face { box-shadow: none; }
+  .face::after { display: none; }
+  .page { margin: 0; box-shadow: none; break-after: page; page-break-after: always; }
+  .page:last-child { break-after: auto; page-break-after: auto; }
+}

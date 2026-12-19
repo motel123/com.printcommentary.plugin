@@ -1,0 +1,121 @@
+/*
+ * preview.css — אזור התצוגה: סרגל, זום, הסתרת פאנל, תצוגת ספר, גיליונות חוברת
+ * חשוב: סדר טעינת קבצי ה-CSS ב-index.html הוא סדר הקבצים (לפי המספר) — הוא קובע את ה-cascade. אין לשנות אותו.
+ */
+
+/* ───────── תצוגה מקדימה ───────── */
+.preview-bar {
+  display: flex; align-items: center; gap: 12px; flex-shrink: 0;
+  padding: 8px 16px; background: var(--color-surface);
+  border-bottom: 1px solid var(--color-outline); font-size: 0.9em;
+  flex-wrap: wrap; row-gap: 6px;
+}
+.preview-bar .spacer { flex: 1; }
+.zoom { display: flex; align-items: center; gap: 4px; }
+.zoom button, .pnav button {
+  min-width: 30px; height: 30px; padding: 0 8px;
+  background: var(--color-surface); border: 1px solid var(--color-outline);
+  border-radius: var(--radius); color: var(--color-on-surface); cursor: pointer; font-weight: 700;
+}
+.zoom button:hover, .pnav button:hover:not(:disabled) { background: var(--color-primary-subtle); }
+.zoom button.on { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
+.pnav { display: flex; align-items: center; gap: 6px; }
+.pnav button:disabled { opacity: 0.4; cursor: default; }
+.pnav .pg-in { width: 4.4em; padding: 4px 6px; text-align: center; }
+.pnav #pg-of { white-space: nowrap; color: var(--color-on-surface-variant); }
+.vmodes { display: flex; border: 1px solid var(--color-outline); border-radius: var(--radius); overflow: hidden; }
+.vmodes button {
+  background: var(--color-surface); color: var(--color-on-surface); border: 0; cursor: pointer;
+  padding: 5px 12px; font-size: 0.92em; font-weight: 600;
+}
+.vmodes button + button { border-inline-start: 1px solid var(--color-outline); }
+.vmodes button:hover { background: var(--color-primary-subtle); }
+.vmodes button.on { background: var(--color-primary); color: var(--color-on-primary); }
+.btn-sm { padding: 5px 12px; font-size: 0.85em; flex-shrink: 0; white-space: nowrap; }
+/* הסתרת פאנל ההגדרות: החלקה החוצה + ידית בקצה */
+.workspace { position: relative; overflow: hidden; }
+.controls { transition: margin-inline-start 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease; }
+body.panel-hidden .controls {
+  margin-inline-start: -380px; opacity: 0; visibility: hidden; pointer-events: none;
+  transition: margin-inline-start 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease, visibility 0s linear 0.28s;
+}
+.icon-btn {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 34px; height: 34px; border-radius: var(--radius); border: 1px solid transparent;
+  background: transparent; color: var(--color-on-surface); cursor: pointer;
+}
+.icon-btn:hover { background: var(--color-primary-subtle); }
+.icon-btn .pi-fill { transition: opacity 0.2s; }
+body.panel-hidden .icon-btn .pi-fill { opacity: 0; }
+.preview { position: relative; }
+.panel-handle {
+  position: absolute; top: 50%; inset-inline-start: 0; transform: translateY(-50%); z-index: 6;
+  width: 18px; height: 60px; padding: 0; display: flex; align-items: center; justify-content: center;
+  background: var(--color-surface); color: var(--color-on-surface-variant);
+  border: 1px solid var(--color-outline); border-inline-start: 0;
+  border-start-end-radius: 10px; border-end-end-radius: 10px;
+  cursor: pointer; opacity: 0.55; transition: opacity 0.15s, background 0.15s;
+}
+.panel-handle:hover, .panel-handle:focus-visible { opacity: 1; background: var(--color-primary-subtle); }
+.panel-handle svg { transition: transform 0.28s; }
+body.panel-hidden .panel-handle svg { transform: rotate(180deg); }
+.pnav .pg-note { color: var(--color-on-surface-variant); white-space: nowrap; font-size: 0.92em; }
+.pnav .pg-note:empty { display: none; }
+.zoom .z-val { min-width: 3.2em; text-align: center; font-variant-numeric: tabular-nums; }
+
+.stage {
+  flex: 1; min-height: 0; overflow: auto; padding: 24px; user-select: none; scroll-padding: 24px;
+  background: color-mix(in srgb, var(--color-on-surface) 9%, var(--color-surface-container-high));
+}
+/* דף בודד / דף כפול: הדפים ממורכזים באזור התצוגה */
+.stage.paged { display: flex; flex-direction: column; }
+.stage.paged .pages { margin: auto; }
+/* תצוגת ספר: עמוד ראשון לבד בצד שמאל (שדרה מימין), אחריו זוגות — הזוגי מימין והאי-זוגי משמאל, כמו בספר עברי */
+.pages.book { position: relative; flex-direction: row; align-items: flex-start; gap: 0; width: calc(var(--pw) * 2); }
+.pages.book.solo-l { justify-content: flex-end; }
+.pages.book.solo-r { justify-content: flex-start; }
+.pages.book::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: calc(50% - 16px); width: 32px; z-index: 2; pointer-events: none;
+  background: linear-gradient(to right, transparent, rgba(0, 0, 0, 0.13) 50%, transparent);
+}
+.pages.flipping > .page { visibility: hidden; }
+.bookfx { position: absolute; inset: 0; z-index: 3; pointer-events: none; perspective: calc(var(--pw) * 3.2); }
+.bf-slot { position: absolute; top: 0; width: var(--pw); height: var(--ph); }
+.bf-slot.r { right: 0; }
+.bf-slot.l { left: 0; }
+.bf-leaf {
+  position: absolute; top: 0; width: var(--pw); height: var(--ph);
+  transform-style: preserve-3d; transition: transform 0.7s cubic-bezier(0.45, 0.05, 0.25, 1);
+}
+.bf-leaf.fwd { left: 0; transform-origin: right center; }
+.bf-leaf.bwd { right: 0; transform-origin: left center; }
+.bf-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.bf-face.back { transform: rotateY(180deg); }
+.bf-slot > .page, .bf-face > .page { position: absolute; inset: 0; }
+
+/* גיליונות חוברת בתצוגה מקדימה: דף לרוחב, העמוד הראשון משמאל — בדיוק כפי שיודפס */
+body.sv-sheets .pages { display: none; }
+body.sv-sheets .sheets { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.stage.paged .sheets { margin: auto; }
+.face { position: relative; flex: none; box-shadow: 0 2px 14px color-mix(in srgb, var(--color-on-surface) 26%, transparent); }
+.face .page { box-shadow: none; }
+.face::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; border-left: 1px dashed color-mix(in srgb, var(--ink-soft) 70%, transparent); pointer-events: none; }
+.face.pv-off { display: none; }
+.page.pv-off { display: none; }
+
+.empty {
+  max-width: 440px; margin: 6vh auto 0; text-align: center;
+  color: var(--color-on-surface-variant);
+}
+.empty svg { width: 168px; height: auto; margin-bottom: 18px; color: var(--color-on-surface); }
+.empty h2 { font-size: 1.25em; color: var(--color-on-surface); margin-bottom: 8px; }
+.empty p { line-height: 1.7; }
+
+.progress { max-width: 420px; margin: 12vh auto 0; text-align: center; }
+.progress .p-label { margin-bottom: 12px; font-weight: 600; color: var(--color-on-surface); }
+.progress .bar { height: 6px; border-radius: 3px; background: var(--color-outline); overflow: hidden; }
+.progress .bar i { display: block; height: 100%; width: 0; background: var(--color-primary); transition: width 0.15s; }
+.progress .p-sub { margin-top: 10px; font-size: 0.86em; color: var(--color-on-surface-variant); }
+.progress button { margin-top: 16px; }
+
+.pages { display: flex; flex-direction: column; align-items: center; gap: 18px; zoom: 1; }

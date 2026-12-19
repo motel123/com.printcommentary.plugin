@@ -1,0 +1,73 @@
+/*
+ * page-details.css — פרטי דף: סדר הצגה, עיצוב שנשמר, גיליונות חוברת להדפסה, שני טורים, גופן לכל מפרש
+ * חשוב: סדר טעינת קבצי ה-CSS ב-index.html הוא סדר הקבצים (לפי המספר) — הוא קובע את ה-cascade. אין לשנות אותו.
+ */
+
+/* ───────── סדר הצגה, מפרש על מפרש ───────── */
+.order-list {
+  margin-top: 10px; padding: 8px 10px; border-radius: var(--radius);
+  background: var(--color-primary-subtle);
+}
+.order-title { font-size: 0.8em; font-weight: 700; color: var(--color-on-surface-variant); margin-bottom: 6px; }
+.order-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.order-n {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 1.5em; height: 1.5em; border-radius: 50%;
+  background: var(--color-primary); color: var(--color-on-primary); font-size: 0.78em; font-weight: 700;
+}
+.order-name { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini-btn {
+  min-width: 28px; height: 28px; padding: 0 6px; flex-shrink: 0;
+  background: var(--color-surface); color: var(--color-on-surface);
+  border: 1px solid var(--color-outline); border-radius: var(--radius);
+  font-size: 0.8em; cursor: pointer;
+}
+.mini-btn:hover:not(:disabled) { background: var(--color-primary-subtle); }
+.mini-btn:disabled { opacity: 0.35; cursor: default; }
+#btn-sub { display: block; margin-top: 10px; }
+#sub-box { margin-top: 6px; }
+.stale { font-size: 0.86em; font-weight: 600; color: var(--color-error); }
+.opts .hint { margin-top: 6px; }
+
+/* ───────── עיצוב טקסט שנשמר מהמקור ───────── */
+.fs-xxl { font-size: 1.8em; }
+.fs-xl { font-size: 1.4em; }
+.fs-l { font-size: 1.15em; }
+.fs-s { font-size: 0.85em; }
+.fs-xs { font-size: 0.7em; }
+.hd1 { font-size: 1.3em; }
+.hd2 { font-size: 1.18em; }
+.hd3 { font-size: 1.08em; }
+.mk { display: inline-block; margin-inline-start: 0.16em; font-size: 0.72em; font-weight: 700; vertical-align: super; line-height: 0; }
+.am { text-decoration: underline dotted; text-decoration-thickness: 0.08em; text-underline-offset: 0.18em; }
+.page { direction: rtl; }
+.ci.sub {
+  font-size: 0.93em; margin-inline-start: 2.5mm; padding-inline-start: 1.5mm;
+  border-inline-start: 0.25mm solid var(--ink-soft);
+}
+
+/* ───────── גיליונות חוברת (מוצגים רק בהדפסה) ───────── */
+.sheets { display: none; }
+.face {
+  display: flex; flex-direction: row; direction: ltr; justify-content: center;
+  width: var(--fw); height: var(--ph); background: var(--paper); overflow: hidden;
+}
+
+@media print {
+  .sheets { display: block; }
+  body.imposed .pages { display: none !important; }
+  .face { margin: 0; break-after: page; page-break-after: always; }
+  .face:last-child { break-after: auto; page-break-after: auto; }
+  .face .page { break-after: auto; page-break-after: auto; box-shadow: none; }
+}
+
+/* ───────── שני מפרשים בטורים ───────── */
+.cc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 5mm; align-items: start; position: relative; }
+.cc::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; border-left: 0.2mm solid var(--ink-soft); }
+.cc0, .cc1 { min-width: 0; }
+.chd { display: block; width: 100%; box-sizing: border-box; font-weight: 700; text-align: center; text-align-last: center; margin: 0 0 0.3em; }
+.ctail { margin-top: 0; }
+
+/* כתב לכל מפרש: דפוס (כמו המקור) או כתב רש"י */
+.f-print { font-family: var(--print-src-font); }
+.f-rashi { font-family: 'NotoRashiHebrew', 'FrankRuhlCLM', 'David', serif; }

@@ -1,0 +1,133 @@
+/*
+ * controls.css — רכיבי פאנל ההגדרות: כרטיסים, שדות, בחירת ספר, רמות, מפרשים, אפשרויות עימוד
+ * חשוב: סדר טעינת קבצי ה-CSS ב-index.html הוא סדר הקבצים (לפי המספר) — הוא קובע את ה-cascade. אין לשנות אותו.
+ */
+
+/* ───────── כרטיסים ───────── */
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-outline);
+  border-radius: var(--radius);
+  padding: 14px 16px 16px;
+}
+.card-title {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 1em; font-weight: 700; color: var(--color-on-surface);
+  margin-bottom: 12px;
+}
+.step {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.65em; height: 1.65em; border-radius: 50%;
+  background: var(--color-primary); color: var(--color-on-primary);
+  font-size: 0.82em; font-weight: 700; flex-shrink: 0;
+}
+.card.is-disabled { opacity: 0.5; pointer-events: none; }
+.hint { font-size: 0.86em; color: var(--color-on-surface-variant); margin-top: 8px; }
+.field-label { display: block; font-size: 0.84em; font-weight: 600; color: var(--color-on-surface-variant); margin: 10px 0 4px; }
+.field-label:first-of-type { margin-top: 0; }
+
+/* ───────── קלט וכפתורים ───────── */
+.input, .select {
+  width: 100%; padding: 8px 10px;
+  border: 1.5px solid var(--color-outline); border-radius: var(--radius);
+  font-family: var(--font-ui); font-size: 0.95em;
+  color: var(--color-on-surface); background: var(--color-surface);
+  direction: rtl; outline: none; transition: border-color 0.15s;
+}
+.input:focus, .select:focus { border-color: var(--color-primary); }
+.select { appearance: auto; }
+input[type="number"].input { text-align: center; }
+
+.btn-primary, .btn-secondary {
+  border-radius: var(--radius); padding: 8px 18px;
+  font-family: var(--font-ui); font-size: 0.95em; font-weight: 600;
+  cursor: pointer; transition: opacity 0.15s;
+}
+.btn-primary { background: var(--color-primary); color: var(--color-on-primary); border: 1px solid var(--color-primary); }
+.btn-secondary { background: var(--color-secondary-subtle); color: var(--color-on-surface); border: 1px solid var(--color-outline); }
+.btn-primary:hover, .btn-secondary:hover { opacity: 0.88; }
+.btn-primary:disabled, .btn-secondary:disabled { opacity: 0.45; cursor: default; }
+.btn-primary.wide { width: 100%; padding: 11px 18px; font-size: 1em; }
+
+.link-btn {
+  background: none; border: none; padding: 4px 0; cursor: pointer;
+  color: var(--color-primary); font-size: 0.88em; font-weight: 600;
+}
+.link-btn:hover { text-decoration: underline; }
+
+/* ───────── בחירת ספר ───────── */
+.results {
+  list-style: none; margin-top: 6px;
+  border: 1px solid var(--color-outline); border-radius: var(--radius);
+  max-height: 220px; overflow-y: auto; background: var(--color-surface);
+}
+.results li {
+  padding: 8px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 1px;
+  border-bottom: 1px solid var(--color-secondary-subtle);
+}
+.results li:last-child { border-bottom: none; }
+.results li:hover, .results li:focus-visible { background: var(--color-primary-subtle); }
+.results .r-title { font-weight: 600; }
+.results .r-meta { font-size: 0.8em; color: var(--color-on-surface-variant); }
+.results .r-empty { cursor: default; color: var(--color-on-surface-variant); }
+.results .r-empty:hover { background: none; }
+
+.chosen {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 12px; border-radius: var(--radius);
+  background: var(--color-primary-subtle);
+}
+.chosen-name { font-weight: 700; font-size: 1.05em; flex: 1; min-width: 0; }
+.chosen-meta { font-size: 0.82em; color: var(--color-on-surface-variant); width: 100%; order: 3; }
+
+/* ───────── רמות כותרת ───────── */
+.seg { display: flex; border: 1.5px solid var(--color-outline); border-radius: var(--radius); overflow: hidden; }
+.seg button {
+  flex: 1; padding: 7px 6px; border: none; background: var(--color-surface);
+  color: var(--color-on-surface); font-size: 0.88em; font-weight: 600; cursor: pointer;
+  border-inline-start: 1px solid var(--color-outline);
+}
+.seg button:first-child { border-inline-start: none; }
+.seg button[aria-pressed="true"] { background: var(--color-primary); color: var(--color-on-primary); }
+.seg button:not([aria-pressed="true"]):hover { background: var(--color-primary-subtle); }
+.seg .n { font-weight: 400; opacity: 0.75; margin-inline-start: 4px; font-size: 0.9em; }
+
+.range-sum {
+  margin-top: 10px; padding: 8px 10px; border-radius: var(--radius);
+  background: var(--color-secondary-subtle); font-size: 0.88em;
+}
+.range-sum.warn { background: var(--color-primary-subtle); color: var(--color-error); }
+
+/* ───────── מפרשים ───────── */
+.com-list {
+  margin-top: 8px; max-height: 250px; overflow-y: auto;
+  border: 1px solid var(--color-outline); border-radius: var(--radius);
+}
+.com-group {
+  position: sticky; top: 0; padding: 5px 12px;
+  background: var(--color-surface-container-high);
+  font-size: 0.8em; font-weight: 700; color: var(--color-on-surface-variant);
+}
+.com-row {
+  display: flex; align-items: center; gap: 9px; padding: 7px 12px; cursor: pointer;
+  border-bottom: 1px solid var(--color-secondary-subtle);
+}
+.com-row:hover { background: var(--color-primary-subtle); }
+.com-row input { accent-color: var(--color-primary); width: 1.05em; height: 1.05em; flex-shrink: 0; }
+.com-row .nm { flex: 1; min-width: 0; }
+.com-row .cnt { font-size: 0.78em; color: var(--color-on-surface-variant); }
+.com-row.sel { background: var(--color-primary-subtle); font-weight: 600; }
+.com-empty { padding: 12px; color: var(--color-on-surface-variant); font-size: 0.9em; }
+
+/* ───────── אפשרויות עימוד ───────── */
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.opts .full { grid-column: 1 / -1; }
+.opts .field-label { margin: 0 0 4px; }
+.check { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.92em; }
+.check input { accent-color: var(--color-primary); width: 1.05em; height: 1.05em; }
+
+#notice {
+  padding: 10px 12px; border-radius: var(--radius);
+  border: 1px solid var(--color-error); color: var(--color-error);
+  font-size: 0.9em; white-space: pre-wrap;
+}

@@ -1,0 +1,67 @@
+/*
+ * base.css — משתני עיצוב (צבעים, גופנים, רדיוסים) ואיפוס בסיסי
+ * חשוב: סדר טעינת קבצי ה-CSS ב-index.html הוא סדר הקבצים (לפי המספר) — הוא קובע את ה-cascade. אין לשנות אותו.
+ */
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  /* צבעי אוצריא — נדרסים ב-applyTheme */
+  --color-primary: #6750A4;
+  --color-on-primary: #FFFFFF;
+  --color-secondary: #625B71;
+  --color-on-secondary: #FFFFFF;
+  --color-secondary-container: #E8DEF8;
+  --color-on-secondary-container: #1D192B;
+  --color-surface: #FFFBFE;
+  --color-on-surface: #1C1B1F;
+  --color-on-surface-variant: #49454F;
+  --color-surface-container-high: #ECE6F0;
+  --color-surface-container-highest: #E6E0E9;
+  --color-error: #B3261E;
+  --color-on-error: #FFFFFF;
+  --color-outline: #79747E;
+  --color-primary-subtle: rgba(103, 80, 164, 0.12);
+  --color-secondary-subtle: rgba(98, 91, 113, 0.12);
+
+  --font-ui: 'Rubik', system-ui, sans-serif;
+  --font-main: 'FrankRuhlCLM', 'David', serif;
+  --font-size-base: 15px;
+  --line-height: 1.5;
+  --radius: 8px;
+
+  /* נייר: תמיד לבן ושחור, גם במצב כהה */
+  --paper: #FFFFFF;
+  --ink: #000000;
+  --ink-soft: #444444;
+
+  /* גופני ההדפסה — נקבעים מהגדרות המשתמש */
+  --print-src-font: 'FrankRuhlCLM', 'David', serif;
+  --print-com-font: 'NotoRashiHebrew', 'FrankRuhlCLM', 'David', serif;
+
+  /* מידות הדף — נקבעות ב-JS */
+  --pw: 210mm;
+  --ph: 296.4mm;
+  --mt: 14mm;
+  --mb: 16mm;
+  --mside: 14mm;
+  --src-size: 13pt;
+  --com-size: 10pt;
+}
+
+html, body { height: 100%; }
+
+body {
+  font-family: var(--font-ui);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height);
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+  direction: rtl;
+  overflow: hidden;
+  user-select: none;
+}
+input, textarea, .page { user-select: text; }
+
+button { font-family: inherit; }
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }

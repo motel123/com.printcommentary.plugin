@@ -1,0 +1,72 @@
+/*
+ * changelog.css — כפתור "מה חדש" בסרגל העליון וחלון רשימת השינויים
+ * חשוב: סדר טעינת קבצי ה-CSS ב-index.html הוא סדר הקבצים (לפי המספר) — הוא קובע את ה-cascade. אין לשנות אותו.
+ */
+
+.btn-ghost {
+  position: relative; display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0;
+  height: 34px; padding: 0 12px; border: 1px solid transparent; border-radius: var(--radius);
+  background: transparent; color: var(--color-on-surface); font: inherit; font-size: 0.9em; font-weight: 600;
+  cursor: pointer; transition: background 0.15s, border-color 0.15s;
+}
+.btn-ghost:hover, .btn-ghost:focus-visible { background: var(--color-primary-subtle); border-color: var(--color-outline); }
+.btn-ghost svg { color: var(--color-primary); }
+.cl-dot {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--color-primary);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-primary) 55%, transparent); animation: clPulse 2s ease-out infinite;
+}
+.cl-dot[hidden] { display: none; }
+@keyframes clPulse { 70% { box-shadow: 0 0 0 7px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+
+.cl-overlay {
+  position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 24px;
+  background: color-mix(in srgb, #000 42%, transparent); backdrop-filter: blur(3px); animation: clFade 0.18s ease;
+}
+.cl-overlay[hidden] { display: none; }
+.cl-panel {
+  display: flex; flex-direction: column; width: min(600px, 100%); max-height: min(82vh, 720px); overflow: hidden;
+  background: var(--color-surface); color: var(--color-on-surface); border: 1px solid var(--color-outline);
+  border-radius: 16px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35); animation: clRise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.cl-head { display: flex; align-items: center; gap: 12px; padding: 18px 20px 14px; border-bottom: 1px solid var(--color-outline); }
+.cl-head > div { flex: 1; min-width: 0; }
+.cl-head h2 { margin: 0; font-size: 1.15em; font-weight: 700; }
+.cl-sub { margin: 2px 0 0; font-size: 0.85em; color: var(--color-on-surface-variant); }
+.cl-chip {
+  padding: 3px 10px; border-radius: 999px; background: var(--color-primary-subtle); color: var(--color-primary);
+  font-size: 0.85em; font-weight: 700; direction: ltr;
+}
+.cl-list { overflow: auto; padding: 8px 12px 12px; }
+.cl-rel { margin: 6px 0; border: 1px solid transparent; border-radius: 12px; }
+.cl-rel[open] { background: color-mix(in srgb, var(--color-primary-subtle) 45%, var(--color-surface)); border-color: var(--color-outline); }
+.cl-sum { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; list-style: none; cursor: pointer; user-select: none; }
+.cl-sum::-webkit-details-marker { display: none; }
+.cl-sum:hover { background: var(--color-primary-subtle); }
+.cl-sum::after {
+  content: ""; margin-inline-start: auto; width: 7px; height: 7px; opacity: 0.55; transition: transform 0.2s;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg);
+}
+.cl-rel[open] > .cl-sum::after { transform: rotate(225deg); }
+.cl-ver { font-weight: 700; }
+.cl-cur { padding: 2px 8px; border-radius: 999px; background: var(--color-primary); color: var(--color-on-primary); font-size: 0.72em; font-weight: 700; }
+.cl-date { color: var(--color-on-surface-variant); font-size: 0.85em; }
+.cl-items { margin: 0; padding: 2px 14px 12px; list-style: none; }
+.cl-item { display: flex; align-items: flex-start; gap: 10px; padding: 5px 0; line-height: 1.5; }
+.cl-tag { flex: none; min-width: 52px; margin-top: 3px; padding: 2px 8px; border-radius: 999px; text-align: center; font-size: 0.72em; font-weight: 700; }
+.cl-tag.cl-new { background: var(--color-primary); color: var(--color-on-primary); }
+.cl-tag.cl-improve { background: var(--color-secondary-container); color: var(--color-on-secondary-container); }
+.cl-tag.cl-fix { background: var(--color-surface-container-highest); color: var(--color-on-surface); border: 1px solid var(--color-outline); }
+.cl-foot { padding: 10px 20px; border-top: 1px solid var(--color-outline); color: var(--color-on-surface-variant); font-size: 0.8em; }
+@keyframes clFade { from { opacity: 0; } }
+@keyframes clRise { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
+
+@media (max-width: 700px) {
+  .btn-ghost span { display: none; }
+  .btn-ghost { padding: 0 8px; }
+  .cl-overlay { padding: 12px; }
+  .cl-panel { max-height: 90vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cl-dot, .cl-overlay, .cl-panel { animation: none; }
+}
+@media print { .cl-overlay, #btn-changelog { display: none !important; } }
